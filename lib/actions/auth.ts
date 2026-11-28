@@ -260,7 +260,7 @@ export async function requestPasswordResetAction(
 
   if (!sendResult.success) {
     return {
-      success: `Код сформирован: ${code}. (Resend: ${sendResult.error})`,
+      success: `Код сформирован: ${code}. (${sendResult.error || "Ошибка почтового сервиса"})`,
       resetEmail: email,
       resetLink: `/reset-password?email=${encodeURIComponent(email)}&code=${code}`,
     };

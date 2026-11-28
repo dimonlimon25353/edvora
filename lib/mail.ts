@@ -20,6 +20,8 @@ export async function sendEmail({
   const from = process.env.SMTP_FROM || `"EDVORA" <${user || "no-reply@edvora.ru"}>`;
   const resendKey = process.env.RESEND_API_KEY;
 
+  console.log(`[Mail] Attempting send to ${to}. Config: SMTP_HOST=${Boolean(host)}, SMTP_USER=${Boolean(user)}, SMTP_PASS=${Boolean(pass)}, RESEND=${Boolean(resendKey)}`);
+
   // 1. Try SMTP if configured (Gmail, etc. - sends to ANY recipient without domain restriction)
   if (host && user && pass) {
     try {
@@ -30,7 +32,7 @@ export async function sendEmail({
         auth: { user, pass },
       });
 
-      await transporter.sendMail({
+      const info = await transporter.sendMail({
         from,
         to,
         subject,
@@ -38,6 +40,7 @@ export async function sendEmail({
         html,
       });
 
+      console.log(`[Mail] SMTP email sent successfully. ID: ${info.messageId}`);
       return { success: true };
     } catch (smtpError) {
       console.error("[Mail] SMTP send failed:", smtpError);

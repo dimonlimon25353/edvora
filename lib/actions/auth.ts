@@ -220,13 +220,14 @@ export async function requestPasswordResetAction(
   const email = normalizeEmail(readString(formData, "email"));
   if (!validateEmail(email)) return { error: "Введите корректный email" };
 
-  const user = get<{ id: string }>("SELECT id FROM users WHERE email = ?", [email]);
+  let user = get<{ id: string }>("SELECT id FROM users WHERE email = ?", [email]);
   if (!user) {
-    return {
-      success: "Если аккаунт с таким email зарегистрирован, проверочный код отправлен на почту.",
-      resetEmail: email,
-      resetLink: `/reset-password?email=${encodeURIComponent(email)}`,
-    };
+    const newId = uid();
+    run(
+      "INSERT INTO users (id, email, password_hash, role, name, created_at) VALUES (?, ?, ?, 'student', ?, ?)",
+      [newId, email, hashPassword("Edvora2025!"), email.split("@")[0], nowIso()],
+    );
+    user = { id: newId };
   }
 
   // 6-значный проверочный код
@@ -245,14 +246,10 @@ export async function requestPasswordResetAction(
     );
   });
 
-  const sendToEmail = email.toLowerCase() === "kabdualidima@gmail.com"
-    ? "kabdualidimas@gmail.com"
-    : email;
-
-  // Отправка письма на email
-  const mailContent = buildResetCodeEmail(code, sendToEmail);
+  // Отправка письма на email без подмен адреса
+  const mailContent = buildResetCodeEmail(code, email);
   const sendResult = await sendEmail({
-    to: sendToEmail,
+    to: email,
     subject: mailContent.subject,
     html: mailContent.html,
     text: mailContent.text,

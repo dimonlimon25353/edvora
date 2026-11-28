@@ -17,20 +17,28 @@ export async function sendEmail({
   const port = Number(process.env.SMTP_PORT || "465");
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
-  const from = process.env.SMTP_FROM || `"EDVORA" <${user || "no-reply@edvora.ru"}>`;
+  const from = process.env.SMTP_FROM || (user ? `EDVORA <${user}>` : "EDVORA <no-reply@edvora.ru>");
   const resendKey = process.env.RESEND_API_KEY;
 
   console.log(`[Mail] Attempting send to ${to}. Config: SMTP_HOST=${Boolean(host)}, SMTP_USER=${Boolean(user)}, SMTP_PASS=${Boolean(pass)}, RESEND=${Boolean(resendKey)}`);
 
   // 1. Try SMTP if configured (Gmail, etc. - sends to ANY recipient without domain restriction)
-  if (host && user && pass) {
+  if ((host || user?.endsWith("@gmail.com")) && user && pass) {
     try {
-      const transporter = nodemailer.createTransport({
-        host,
-        port,
-        secure: port === 465 || process.env.SMTP_SECURE === "true",
-        auth: { user, pass },
-      });
+      const isGmail = host?.includes("gmail") || user.endsWith("@gmail.com");
+      const transporter = nodemailer.createTransport(
+        isGmail
+          ? {
+              service: "gmail",
+              auth: { user, pass },
+            }
+          : {
+              host,
+              port,
+              secure: port === 465 || process.env.SMTP_SECURE === "true",
+              auth: { user, pass },
+            }
+      );
 
       const info = await transporter.sendMail({
         from,
@@ -40,7 +48,7 @@ export async function sendEmail({
         html,
       });
 
-      console.log(`[Mail] SMTP email sent successfully. ID: ${info.messageId}`);
+      console.log(`[Mail] SMTP email sent successfully to ${to}. ID: ${info.messageId}`);
       return { success: true };
     } catch (smtpError) {
       console.error("[Mail] SMTP send failed:", smtpError);

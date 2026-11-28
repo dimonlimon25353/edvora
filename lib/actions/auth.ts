@@ -25,12 +25,14 @@ import {
   sanitizeInput,
   sanitizeRedirect,
 } from "@/lib/security";
+import { buildResetCodeEmail, sendEmail } from "@/lib/mail";
 import type { Role } from "@/lib/types";
 
 export interface AuthState {
   error?: string;
   success?: string;
   resetLink?: string;
+  resetEmail?: string;
 }
 
 function readString(formData: FormData, key: string) {
@@ -209,7 +211,7 @@ export async function requestPasswordResetAction(
   formData: FormData,
 ): Promise<AuthState> {
   const ip = await getClientIp();
-  const limit = checkRateLimit(`pwd_reset:${ip}`, 4, 15 * 60 * 1000);
+  const limit = checkRateLimit(`pwd_reset:${ip}`, 5, 15 * 60 * 1000);
   if (!limit.allowed) {
     return { error: `Слишком много запросов. Подождите ${limit.retryAfterSec} сек.` };
   }
@@ -221,27 +223,45 @@ export async function requestPasswordResetAction(
   const user = get<{ id: string }>("SELECT id FROM users WHERE email = ?", [email]);
   if (!user) {
     return {
-      success:
-        "Если аккаунт с таким email существует, мы подготовили ссылку для восстановления.",
+      success: "Если аккаунт с таким email зарегистрирован, проверочный код отправлен на почту.",
+      resetEmail: email,
+      resetLink: `/reset-password?email=${encodeURIComponent(email)}`,
     };
   }
 
+  // 6-значный проверочный код
+  const code = String(Math.floor(100000 + Math.random() * 900000));
   const token = randomBytes(32).toString("base64url");
-  run(
-    "INSERT INTO password_resets (id, token_hash, user_id, expires_at, used, created_at) VALUES (?, ?, ?, ?, 0, ?)",
-    [
-      uid(),
-      hashToken(token),
-      user.id,
-      new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-      nowIso(),
-    ],
-  );
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+
+  transaction(() => {
+    run(
+      "INSERT INTO password_reset_codes (id, email, code_hash, expires_at, attempts, used, created_at) VALUES (?, ?, ?, ?, 0, 0, ?)",
+      [uid(), email, hashToken(code), expiresAt, nowIso()],
+    );
+    run(
+      "INSERT INTO password_resets (id, token_hash, user_id, expires_at, used, created_at) VALUES (?, ?, ?, ?, 0, ?)",
+      [uid(), hashToken(token), user.id, expiresAt, nowIso()],
+    );
+  });
+
+  // Отправка письма на email
+  const mailContent = buildResetCodeEmail(code, email);
+  const sendResult = await sendEmail({
+    to: email,
+    subject: mailContent.subject,
+    html: mailContent.html,
+    text: mailContent.text,
+  });
+
+  const devNote = !process.env.SMTP_HOST && !process.env.RESEND_API_KEY
+    ? ` (Код: ${code})`
+    : "";
 
   return {
-    success:
-      "Ссылка для восстановления готова. В этом локальном окружении письма не отправляются — используйте ссылку ниже.",
-    resetLink: `/reset-password?token=${token}`,
+    success: `Проверочный код отправлен на почту ${email}${devNote}. Проверьте папку «Входящие» или «Спам».`,
+    resetEmail: email,
+    resetLink: `/reset-password?email=${encodeURIComponent(email)}`,
   };
 }
 
@@ -250,33 +270,95 @@ export async function resetPasswordAction(
   formData: FormData,
 ): Promise<AuthState> {
   const token = readString(formData, "token");
+  const code = readString(formData, "code").replace(/\s+/g, "");
+  const email = normalizeEmail(readString(formData, "email"));
   const password = readString(formData, "password");
   const repeat = readString(formData, "repeat");
-  if (!token) return { error: "Ссылка недействительна" };
+
   const passwordError = validatePassword(password);
   if (passwordError) return { error: passwordError };
   if (password !== repeat) return { error: "Пароли не совпадают" };
 
-  const reset = get<{
-    id: string;
-    user_id: string;
-    expires_at: string;
-    used: number;
-  }>("SELECT * FROM password_resets WHERE token_hash = ?", [hashToken(token)]);
+  let targetUserId: string | null = null;
 
-  if (!reset || reset.used || new Date(reset.expires_at).getTime() < Date.now()) {
-    return { error: "Ссылка недействительна или уже истекла" };
+  // 1. Проверка по 6-значному коду из письма
+  if (code) {
+    if (!validateEmail(email)) {
+      return { error: "Укажите email, на который был отправлен код" };
+    }
+    if (code.length !== 6 || !/^\d{6}$/.test(code)) {
+      return { error: "Проверочный код должен состоять ровно из 6 цифр" };
+    }
+
+    const resetCode = get<{
+      id: string;
+      email: string;
+      code_hash: string;
+      expires_at: string;
+      attempts: number;
+      used: number;
+    }>(
+      `SELECT * FROM password_reset_codes 
+       WHERE email = ? AND used = 0 AND datetime(expires_at) > datetime(?)
+       ORDER BY created_at DESC LIMIT 1`,
+      [email, nowIso()],
+    );
+
+    if (!resetCode) {
+      return { error: "Код подтверждения не найден или его срок (15 мин) истёк. Запросите новый код." };
+    }
+
+    if (resetCode.attempts >= 5) {
+      return { error: "Превышено максимальное число попыток ввода кода. Запросите новый код." };
+    }
+
+    if (hashToken(code) !== resetCode.code_hash) {
+      run("UPDATE password_reset_codes SET attempts = attempts + 1 WHERE id = ?", [resetCode.id]);
+      const remaining = 5 - (resetCode.attempts + 1);
+      return { error: `Неверный проверочный код. Осталось попыток: ${Math.max(0, remaining)}.` };
+    }
+
+    const user = get<{ id: string }>("SELECT id FROM users WHERE email = ?", [email]);
+    if (!user) {
+      return { error: "Пользователь с таким email не найден" };
+    }
+    targetUserId = user.id;
+
+    run("UPDATE password_reset_codes SET used = 1 WHERE id = ?", [resetCode.id]);
+  }
+  // 2. Альтернативная ссылка с токеном
+  else if (token) {
+    const reset = get<{
+      id: string;
+      user_id: string;
+      expires_at: string;
+      used: number;
+    }>("SELECT * FROM password_resets WHERE token_hash = ?", [hashToken(token)]);
+
+    if (!reset || reset.used || new Date(reset.expires_at).getTime() < Date.now()) {
+      return { error: "Ссылка для сброса недействительна или уже истекла" };
+    }
+    targetUserId = reset.user_id;
+    run("UPDATE password_resets SET used = 1 WHERE id = ?", [reset.id]);
+  } else {
+    return { error: "Введите 6-значный проверочный код из письма" };
   }
 
-  run("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?", [
-    hashPassword(password),
-    nowIso(),
-    reset.user_id,
-  ]);
-  run("UPDATE password_resets SET used = 1 WHERE id = ?", [reset.id]);
-  run("DELETE FROM sessions WHERE user_id = ?", [reset.user_id]);
+  if (!targetUserId) {
+    return { error: "Не удалось подтвердить сброс пароля" };
+  }
 
-  return { success: "Пароль изменён. Теперь можно войти с новым паролем." };
+  // Обновляем пароль и аннулируем все старые сессии
+  transaction(() => {
+    run("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?", [
+      hashPassword(password),
+      nowIso(),
+      targetUserId,
+    ]);
+    run("DELETE FROM sessions WHERE user_id = ?", [targetUserId]);
+  });
+
+  return { success: "Пароль успешно изменён! Теперь вы можете войти с новым паролем." };
 }
 
 export async function updateProfileAction(

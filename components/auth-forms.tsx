@@ -288,18 +288,18 @@ export function ForgotPasswordForm() {
         Восстановление пароля
       </h1>
       <p className="mt-2 text-[13.5px] leading-6 text-[#818ba3]">
-        Укажите email аккаунта — мы подготовим ссылку для создания нового пароля.
+        Укажите ваш email — мы отправим 6-значный проверочный код для смены пароля.
       </p>
       <form action={action} className="mt-6 space-y-4">
         <ErrorBox message={state.error} />
         <SuccessBox message={state.success} />
         {state.resetLink ? (
           <Link href={state.resetLink} className="btn btn-primary w-full">
-            Перейти к смене пароля <ArrowRight size={16} />
+            Ввести код подтверждения <ArrowRight size={16} />
           </Link>
         ) : null}
         <div>
-          <label className="label" htmlFor="forgot-email">Email</label>
+          <label className="label" htmlFor="forgot-email">Email аккаунта</label>
           <div className="relative">
             <Mail size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a2abbd]" />
             <input
@@ -313,7 +313,7 @@ export function ForgotPasswordForm() {
           </div>
         </div>
         <button type="submit" disabled={pending} className="btn btn-primary btn-lg w-full">
-          {pending ? <Loader2 size={17} className="animate-spin" /> : "Получить ссылку"}
+          {pending ? <Loader2 size={17} className="animate-spin" /> : "Отправить проверочный код"}
         </button>
       </form>
       <p className="mt-5 text-center text-[13px] text-[#818ba3]">
@@ -325,7 +325,15 @@ export function ForgotPasswordForm() {
   );
 }
 
-export function ResetPasswordForm({ token }: { token: string }) {
+export function ResetPasswordForm({
+  token = "",
+  initialEmail = "",
+  initialCode = "",
+}: {
+  token?: string;
+  initialEmail?: string;
+  initialCode?: string;
+}) {
   const [state, action, pending] = useActionState<AuthState, FormData>(
     resetPasswordAction,
     {},
@@ -339,7 +347,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         Новый пароль
       </h1>
       <p className="mt-2 text-[13.5px] leading-6 text-[#818ba3]">
-        Придумайте новый пароль для своего аккаунта.
+        Введите код подтверждения из письма и задайте новый пароль.
       </p>
       <form action={action} className="mt-6 space-y-4">
         <input type="hidden" name="token" value={token} />
@@ -347,24 +355,68 @@ export function ResetPasswordForm({ token }: { token: string }) {
         <SuccessBox message={state.success} />
         {state.success ? (
           <Link href="/login?reset=1" className="btn btn-primary w-full">
-            Войти в аккаунт <ArrowRight size={16} />
+            Войти с новым паролем <ArrowRight size={16} />
           </Link>
         ) : (
           <>
+            <div>
+              <label className="label" htmlFor="reset-email">Ваш Email</label>
+              <div className="relative">
+                <Mail size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a2abbd]" />
+                <input
+                  id="reset-email"
+                  name="email"
+                  type="email"
+                  required
+                  defaultValue={initialEmail}
+                  placeholder="you@example.com"
+                  className="input h-[46px] pl-10"
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between">
+                <label className="label" htmlFor="reset-code">6-значный код из письма</label>
+                <span className="text-[11px] text-[#818ba3]">действует 15 мин</span>
+              </div>
+              <input
+                id="reset-code"
+                name="code"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                defaultValue={initialCode}
+                placeholder="839201"
+                className="input h-[48px] text-center font-mono text-[20px] font-bold tracking-[6px]"
+                required={!token}
+              />
+            </div>
+
             <div>
               <label className="label">Новый пароль</label>
               <PasswordInput name="password" placeholder="Минимум 8 символов" autoComplete="new-password" />
             </div>
             <div>
-              <label className="label">Повторите пароль</label>
+              <label className="label">Повторите новый пароль</label>
               <PasswordInput name="repeat" placeholder="Повторите пароль" autoComplete="new-password" />
             </div>
             <button type="submit" disabled={pending} className="btn btn-primary btn-lg w-full">
-              {pending ? <Loader2 size={17} className="animate-spin" /> : "Сохранить пароль"}
+              {pending ? <Loader2 size={17} className="animate-spin" /> : "Сменить пароль"}
             </button>
           </>
         )}
       </form>
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-[#818ba3]">
+        <Link href="/forgot-password" className="hover:text-[#2f80ed] hover:underline">
+          Отправить код повторно
+        </Link>
+        <Link href="/login" className="font-bold text-[#2f80ed] hover:underline">
+          Вернуться ко входу
+        </Link>
+      </div>
     </div>
   );
 }

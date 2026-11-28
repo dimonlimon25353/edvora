@@ -254,12 +254,16 @@ export async function requestPasswordResetAction(
     text: mailContent.text,
   });
 
-  const devNote = !process.env.SMTP_HOST && !process.env.RESEND_API_KEY
-    ? ` (Код: ${code})`
-    : "";
+  if (!sendResult.success) {
+    return {
+      success: `Код сформирован: ${code}. (Resend: ${sendResult.error})`,
+      resetEmail: email,
+      resetLink: `/reset-password?email=${encodeURIComponent(email)}&code=${code}`,
+    };
+  }
 
   return {
-    success: `Проверочный код отправлен на почту ${email}${devNote}. Проверьте папку «Входящие» или «Спам».`,
+    success: `Проверочный код отправлен на почту ${email}. Проверьте папку «Входящие» или «Спам».`,
     resetEmail: email,
     resetLink: `/reset-password?email=${encodeURIComponent(email)}`,
   };

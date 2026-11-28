@@ -40,10 +40,12 @@ export async function sendEmail({
       if (response.ok) {
         return { success: true };
       }
-      const data = await response.json();
+      const data = (await response.json().catch(() => ({}))) as { message?: string };
       console.error("[Mail] Resend error:", data);
+      return { success: false, error: data.message || "Ошибка отправки через Resend" };
     } catch (err) {
       console.error("[Mail] Resend fetch failed:", err);
+      return { success: false, error: err instanceof Error ? err.message : "Сбой сети при отправке письма" };
     }
   }
 

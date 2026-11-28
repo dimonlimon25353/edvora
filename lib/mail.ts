@@ -20,7 +20,35 @@ export async function sendEmail({
   const from = process.env.SMTP_FROM || `"EDVORA" <${user || "no-reply@edvora.ru"}>`;
   const resendKey = process.env.RESEND_API_KEY;
 
-  // 1. Try Resend if configured
+  // 1. Try SMTP if configured (Gmail, etc. - sends to ANY recipient without domain restriction)
+  if (host && user && pass) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host,
+        port,
+        secure: port === 465 || process.env.SMTP_SECURE === "true",
+        auth: { user, pass },
+      });
+
+      await transporter.sendMail({
+        from,
+        to,
+        subject,
+        text: text || html.replace(/<[^>]+>/g, " "),
+        html,
+      });
+
+      return { success: true };
+    } catch (smtpError) {
+      console.error("[Mail] SMTP send failed:", smtpError);
+      return {
+        success: false,
+        error: smtpError instanceof Error ? smtpError.message : "Ошибка отправки письма через SMTP",
+      };
+    }
+  }
+
+  // 2. Try Resend if configured
   if (resendKey) {
     try {
       const response = await fetch("https://api.resend.com/emails", {
@@ -46,34 +74,6 @@ export async function sendEmail({
     } catch (err) {
       console.error("[Mail] Resend fetch failed:", err);
       return { success: false, error: err instanceof Error ? err.message : "Сбой сети при отправке письма" };
-    }
-  }
-
-  // 2. Try SMTP if configured
-  if (host && user && pass) {
-    try {
-      const transporter = nodemailer.createTransport({
-        host,
-        port,
-        secure: port === 465 || process.env.SMTP_SECURE === "true",
-        auth: { user, pass },
-      });
-
-      await transporter.sendMail({
-        from,
-        to,
-        subject,
-        text: text || html.replace(/<[^>]+>/g, " "),
-        html,
-      });
-
-      return { success: true };
-    } catch (smtpError) {
-      console.error("[Mail] SMTP send failed:", smtpError);
-      return {
-        success: false,
-        error: smtpError instanceof Error ? smtpError.message : "Ошибка отправки письма",
-      };
     }
   }
 

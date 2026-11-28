@@ -1,0 +1,328 @@
+import fs from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+const dataDir = path.join(process.cwd(), "data");
+if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+
+const dbPath = process.env.DATABASE_PATH || path.join(dataDir, "edvibe.db");
+
+const schema = `
+PRAGMA journal_mode = WAL;
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('teacher', 'student')),
+  name TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS profiles (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  bio TEXT NOT NULL DEFAULT '',
+  phone TEXT NOT NULL DEFAULT '',
+  avatar_url TEXT NOT NULL DEFAULT '',
+  level TEXT,
+  settings_json TEXT NOT NULL DEFAULT '{}',
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS teachers (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  specialization TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS students (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  level TEXT NOT NULL DEFAULT 'A1',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS teacher_students (
+  teacher_id TEXT NOT NULL REFERENCES teachers(user_id) ON DELETE CASCADE,
+  student_id TEXT NOT NULL REFERENCES students(user_id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (teacher_id, student_id)
+);
+
+CREATE TABLE IF NOT EXISTS groups (
+  id TEXT PRIMARY KEY,
+  teacher_id TEXT NOT NULL REFERENCES teachers(user_id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  level TEXT NOT NULL DEFAULT 'A1',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS group_members (
+  group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+  student_id TEXT NOT NULL REFERENCES students(user_id) ON DELETE CASCADE,
+  added_at TEXT NOT NULL,
+  PRIMARY KEY (group_id, student_id)
+);
+
+CREATE TABLE IF NOT EXISTS cards (
+  id TEXT PRIMARY KEY,
+  teacher_id TEXT NOT NULL REFERENCES teachers(user_id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  cover_url TEXT NOT NULL DEFAULT '',
+  level TEXT NOT NULL DEFAULT 'A1',
+  type TEXT NOT NULL CHECK (type IN ('lesson', 'homework', 'test', 'material')),
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published')),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS card_sections (
+  id TEXT PRIMARY KEY,
+  card_id TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  position INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS exercises (
+  id TEXT PRIMARY KEY,
+  section_id TEXT NOT NULL REFERENCES card_sections(id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  instructions TEXT NOT NULL DEFAULT '',
+  content_json TEXT NOT NULL DEFAULT '{}',
+  correct_answer_json TEXT NOT NULL DEFAULT '{}',
+  hint TEXT NOT NULL DEFAULT '',
+  points INTEGER NOT NULL DEFAULT 1,
+  position INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS assignments (
+  id TEXT PRIMARY KEY,
+  card_id TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+  teacher_id TEXT NOT NULL REFERENCES teachers(user_id) ON DELETE CASCADE,
+  group_id TEXT REFERENCES groups(id) ON DELETE SET NULL,
+  available_from TEXT,
+  due_at TEXT,
+  access_open INTEGER NOT NULL DEFAULT 1,
+  allow_retry INTEGER NOT NULL DEFAULT 0,
+  mandatory INTEGER NOT NULL DEFAULT 1,
+  allow_submission INTEGER NOT NULL DEFAULT 1,
+  allow_edit_after_review INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS assignment_students (
+  id TEXT PRIMARY KEY,
+  assignment_id TEXT NOT NULL REFERENCES assignments(id) ON DELETE CASCADE,
+  student_id TEXT NOT NULL REFERENCES students(user_id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'not_started',
+  started_at TEXT,
+  submitted_at TEXT,
+  completed_at TEXT,
+  score INTEGER,
+  progress INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  UNIQUE (assignment_id, student_id)
+);
+
+CREATE TABLE IF NOT EXISTS submissions (
+  id TEXT PRIMARY KEY,
+  assignment_student_id TEXT NOT NULL UNIQUE REFERENCES assignment_students(id) ON DELETE CASCADE,
+  assignment_id TEXT NOT NULL REFERENCES assignments(id) ON DELETE CASCADE,
+  student_id TEXT NOT NULL REFERENCES students(user_id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'submitted',
+  score INTEGER,
+  max_score INTEGER NOT NULL DEFAULT 0,
+  teacher_comment TEXT NOT NULL DEFAULT '',
+  allow_answers_view INTEGER NOT NULL DEFAULT 1,
+  attempt INTEGER NOT NULL DEFAULT 1,
+  submitted_at TEXT NOT NULL,
+  reviewed_at TEXT,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS answers (
+  id TEXT PRIMARY KEY,
+  submission_id TEXT NOT NULL REFERENCES submissions(id) ON DELETE CASCADE,
+  exercise_id TEXT NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
+  student_id TEXT NOT NULL REFERENCES students(user_id) ON DELETE CASCADE,
+  answer_json TEXT NOT NULL DEFAULT '{}',
+  is_correct INTEGER,
+  points_awarded REAL,
+  teacher_comment TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL,
+  UNIQUE (submission_id, exercise_id)
+);
+
+CREATE TABLE IF NOT EXISTS grades (
+  id TEXT PRIMARY KEY,
+  submission_id TEXT NOT NULL UNIQUE REFERENCES submissions(id) ON DELETE CASCADE,
+  student_id TEXT NOT NULL REFERENCES students(user_id) ON DELETE CASCADE,
+  assignment_id TEXT NOT NULL REFERENCES assignments(id) ON DELETE CASCADE,
+  score INTEGER NOT NULL,
+  max_score INTEGER NOT NULL,
+  grade INTEGER,
+  comment TEXT NOT NULL DEFAULT '',
+  graded_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS comments (
+  id TEXT PRIMARY KEY,
+  submission_id TEXT NOT NULL REFERENCES submissions(id) ON DELETE CASCADE,
+  exercise_id TEXT REFERENCES exercises(id) ON DELETE CASCADE,
+  author_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS materials (
+  id TEXT PRIMARY KEY,
+  teacher_id TEXT NOT NULL REFERENCES teachers(user_id) ON DELETE CASCADE,
+  card_id TEXT REFERENCES cards(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'file',
+  url TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL DEFAULT '',
+  link TEXT NOT NULL DEFAULT '',
+  dedupe_key TEXT,
+  read INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  UNIQUE (user_id, dedupe_key)
+);
+
+CREATE TABLE IF NOT EXISTS progress (
+  id TEXT PRIMARY KEY,
+  student_id TEXT NOT NULL REFERENCES students(user_id) ON DELETE CASCADE,
+  card_id TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+  assignment_student_id TEXT NOT NULL REFERENCES assignment_students(id) ON DELETE CASCADE,
+  progress_percent INTEGER NOT NULL DEFAULT 0,
+  sections_completed_json TEXT NOT NULL DEFAULT '[]',
+  last_activity_at TEXT NOT NULL,
+  UNIQUE (student_id, assignment_student_id)
+);
+
+CREATE TABLE IF NOT EXISTS files (
+  id TEXT PRIMARY KEY,
+  owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  original_name TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  storage_path TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL UNIQUE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS password_resets (
+  id TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL UNIQUE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TEXT NOT NULL,
+  used INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS invites (
+  id TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL UNIQUE,
+  teacher_id TEXT NOT NULL REFERENCES teachers(user_id) ON DELETE CASCADE,
+  email TEXT NOT NULL DEFAULT '',
+  used INTEGER NOT NULL DEFAULT 0,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS schedule_events (
+  id TEXT PRIMARY KEY,
+  teacher_id TEXT NOT NULL REFERENCES teachers(user_id) ON DELETE CASCADE,
+  group_id TEXT REFERENCES groups(id) ON DELETE SET NULL,
+  student_id TEXT REFERENCES students(user_id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  starts_at TEXT NOT NULL,
+  ends_at TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_teacher_students_teacher ON teacher_students(teacher_id);
+CREATE INDEX IF NOT EXISTS idx_group_members_student ON group_members(student_id);
+CREATE INDEX IF NOT EXISTS idx_cards_teacher ON cards(teacher_id, type);
+CREATE INDEX IF NOT EXISTS idx_sections_card ON card_sections(card_id, position);
+CREATE INDEX IF NOT EXISTS idx_exercises_section ON exercises(section_id, position);
+CREATE INDEX IF NOT EXISTS idx_assignments_card ON assignments(card_id);
+CREATE INDEX IF NOT EXISTS idx_assignment_students_student ON assignment_students(student_id);
+CREATE INDEX IF NOT EXISTS idx_submissions_student ON submissions(student_id, status);
+CREATE INDEX IF NOT EXISTS idx_answers_submission ON answers(submission_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, read, created_at);
+CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token_hash);
+CREATE INDEX IF NOT EXISTS idx_events_teacher ON schedule_events(teacher_id, starts_at);
+`;
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __edvibeDb: DatabaseSync | undefined;
+}
+
+export const db: DatabaseSync =
+  globalThis.__edvibeDb ?? new DatabaseSync(dbPath);
+
+if (!globalThis.__edvibeDb) {
+  db.exec(schema);
+  globalThis.__edvibeDb = db;
+}
+
+export type SqlValue = string | number | null;
+
+export function all<T = Record<string, unknown>>(
+  sql: string,
+  params: SqlValue[] = [],
+): T[] {
+  const rows = db.prepare(sql).all(...params) as Record<string, unknown>[];
+  return rows.map((row) => ({ ...row })) as T[];
+}
+
+export function get<T = Record<string, unknown>>(
+  sql: string,
+  params: SqlValue[] = [],
+): T | undefined {
+  const row = db.prepare(sql).get(...params) as Record<string, unknown> | undefined;
+  return row ? ({ ...row } as T) : undefined;
+}
+
+export function run(sql: string, params: SqlValue[] = []) {
+  return db.prepare(sql).run(...params);
+}
+
+export function transaction<T>(fn: () => T): T {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const result = fn();
+    db.exec("COMMIT");
+    return result;
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+}

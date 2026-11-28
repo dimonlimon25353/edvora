@@ -1,0 +1,409 @@
+"use server";
+
+import { randomBytes } from "node:crypto";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { get, run, transaction } from "@/lib/db";
+import {
+  createSession,
+  destroySession,
+  getCurrentUser,
+  hashPassword,
+  hashToken,
+  normalizeEmail,
+  validateEmail,
+  validatePassword,
+  verifyPassword,
+} from "@/lib/auth";
+import { notify } from "@/lib/queries";
+import { nowIso, uid } from "@/lib/utils";
+import {
+  checkRateLimit,
+  clearRateLimit,
+  getClientIp,
+  incrementRateLimit,
+  sanitizeInput,
+  sanitizeRedirect,
+} from "@/lib/security";
+import type { Role } from "@/lib/types";
+
+export interface AuthState {
+  error?: string;
+  success?: string;
+  resetLink?: string;
+}
+
+function readString(formData: FormData, key: string) {
+  const value = formData.get(key);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+export async function registerAction(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const ip = await getClientIp();
+  const limit = checkRateLimit(`reg:${ip}`, 12, 60 * 60 * 1000);
+  if (!limit.allowed) {
+    return { error: `Слишком много регистраций. Подождите ${Math.ceil(limit.retryAfterSec / 60)} мин.` };
+  }
+
+  const name = sanitizeInput(readString(formData, "name"), 100);
+  const email = normalizeEmail(readString(formData, "email"));
+  const password = readString(formData, "password");
+  const repeat = readString(formData, "repeat");
+  const role = readString(formData, "role") as Role;
+
+  if (name.length < 2) return { error: "Укажите имя (минимум 2 символа)" };
+  if (!validateEmail(email)) return { error: "Введите корректный email" };
+  const passwordError = validatePassword(password);
+  if (passwordError) return { error: passwordError };
+  if (password !== repeat) return { error: "Пароли не совпадают" };
+  if (role !== "teacher" && role !== "student") {
+    return { error: "Выберите роль: ученик или учитель" };
+  }
+
+  incrementRateLimit(`reg:${ip}`, 60 * 60 * 1000);
+
+  const inviteToken = readString(formData, "invite");
+  const invite = inviteToken
+    ? get<{
+        id: string;
+        teacher_id: string;
+        email: string;
+        expires_at: string;
+        used: number;
+      }>(
+        "SELECT id, teacher_id, email, expires_at, used FROM invites WHERE token_hash = ?",
+        [hashToken(inviteToken)],
+      )
+    : undefined;
+  if (inviteToken) {
+    if (
+      !invite ||
+      invite.used ||
+      new Date(invite.expires_at).getTime() < Date.now()
+    ) {
+      return { error: "Приглашение недействительно или уже истекло" };
+    }
+    if (invite.email && invite.email !== email) {
+      return { error: `Это приглашение создано для ${invite.email}` };
+    }
+    if (role !== "student") {
+      return { error: "Приглашение предназначено для ученика" };
+    }
+  }
+
+  const existing = get<{ id: string }>("SELECT id FROM users WHERE email = ?", [
+    email,
+  ]);
+  if (existing) return { error: "Аккаунт с таким email уже существует" };
+
+  const userId = uid();
+  const createdAt = nowIso();
+  try {
+    transaction(() => {
+      run(
+        "INSERT INTO users (id, email, password_hash, role, name, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [userId, email, hashPassword(password), role, name, createdAt, createdAt],
+      );
+      run(
+        "INSERT INTO profiles (user_id, bio, phone, avatar_url, level, settings_json, updated_at) VALUES (?, '', '', '', ?, '{}', ?)",
+        [userId, role === "student" ? "A1" : null, createdAt],
+      );
+      if (role === "teacher") {
+        run("INSERT INTO teachers (user_id, specialization, created_at) VALUES (?, '', ?)", [
+          userId,
+          createdAt,
+        ]);
+      } else {
+        run("INSERT INTO students (user_id, level, created_at) VALUES (?, 'A1', ?)", [
+          userId,
+          createdAt,
+        ]);
+        if (invite) {
+          run(
+            "INSERT OR IGNORE INTO teacher_students (teacher_id, student_id, created_at) VALUES (?, ?, ?)",
+            [invite.teacher_id, userId, createdAt],
+          );
+          if (invite.email) {
+            run("UPDATE invites SET used = 1 WHERE id = ?", [invite.id]);
+          }
+        }
+      }
+    });
+  } catch {
+    return { error: "Не удалось создать аккаунт. Попробуйте ещё раз." };
+  }
+
+  if (invite) {
+    notify({
+      userId: invite.teacher_id,
+      type: "invite_accepted",
+      title: "Ученик присоединился",
+      body: `${name} принял(а) приглашение и добавлен(а) в ваши ученики.`,
+      link: `/teacher/students/${userId}`,
+    });
+  }
+
+  await createSession(userId);
+  redirect(
+    role === "teacher" ? "/teacher" : invite ? "/student?invited=1" : "/student",
+  );
+}
+
+export async function loginAction(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const email = normalizeEmail(readString(formData, "email"));
+  const password = readString(formData, "password");
+  const next = readString(formData, "next");
+
+  const ip = await getClientIp();
+  const ipKey = `login_ip:${ip}`;
+  const emailKey = `login_email:${email}`;
+
+  const ipLimit = checkRateLimit(ipKey, 10, 15 * 60 * 1000);
+  if (!ipLimit.allowed) {
+    return { error: `Слишком много попыток входа с вашего IP. Подождите ${ipLimit.retryAfterSec} сек.` };
+  }
+
+  if (email) {
+    const emailLimit = checkRateLimit(emailKey, 6, 15 * 60 * 1000);
+    if (!emailLimit.allowed) {
+      return { error: `Слишком много неудачных попыток для этого аккаунта. Подождите ${emailLimit.retryAfterSec} сек.` };
+    }
+  }
+
+  if (!validateEmail(email)) return { error: "Введите корректный email" };
+  if (!password) return { error: "Введите пароль" };
+
+  const user = get<{ id: string; role: Role; password_hash: string }>(
+    "SELECT id, role, password_hash FROM users WHERE email = ?",
+    [email],
+  );
+
+  const valid = user ? verifyPassword(password, user.password_hash) : false;
+  if (!user || !valid) {
+    incrementRateLimit(ipKey, 15 * 60 * 1000);
+    if (email) incrementRateLimit(emailKey, 15 * 60 * 1000);
+    return { error: "Неверный email или пароль" };
+  }
+
+  clearRateLimit(ipKey);
+  clearRateLimit(emailKey);
+
+  await createSession(user.id);
+  const target = sanitizeRedirect(next, user.role === "teacher" ? "/teacher" : "/student");
+  redirect(target);
+}
+
+export async function logoutAction() {
+  await destroySession();
+  redirect("/login");
+}
+
+export async function requestPasswordResetAction(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const ip = await getClientIp();
+  const limit = checkRateLimit(`pwd_reset:${ip}`, 4, 15 * 60 * 1000);
+  if (!limit.allowed) {
+    return { error: `Слишком много запросов. Подождите ${limit.retryAfterSec} сек.` };
+  }
+  incrementRateLimit(`pwd_reset:${ip}`, 15 * 60 * 1000);
+
+  const email = normalizeEmail(readString(formData, "email"));
+  if (!validateEmail(email)) return { error: "Введите корректный email" };
+
+  const user = get<{ id: string }>("SELECT id FROM users WHERE email = ?", [email]);
+  if (!user) {
+    return {
+      success:
+        "Если аккаунт с таким email существует, мы подготовили ссылку для восстановления.",
+    };
+  }
+
+  const token = randomBytes(32).toString("base64url");
+  run(
+    "INSERT INTO password_resets (id, token_hash, user_id, expires_at, used, created_at) VALUES (?, ?, ?, ?, 0, ?)",
+    [
+      uid(),
+      hashToken(token),
+      user.id,
+      new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      nowIso(),
+    ],
+  );
+
+  return {
+    success:
+      "Ссылка для восстановления готова. В этом локальном окружении письма не отправляются — используйте ссылку ниже.",
+    resetLink: `/reset-password?token=${token}`,
+  };
+}
+
+export async function resetPasswordAction(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const token = readString(formData, "token");
+  const password = readString(formData, "password");
+  const repeat = readString(formData, "repeat");
+  if (!token) return { error: "Ссылка недействительна" };
+  const passwordError = validatePassword(password);
+  if (passwordError) return { error: passwordError };
+  if (password !== repeat) return { error: "Пароли не совпадают" };
+
+  const reset = get<{
+    id: string;
+    user_id: string;
+    expires_at: string;
+    used: number;
+  }>("SELECT * FROM password_resets WHERE token_hash = ?", [hashToken(token)]);
+
+  if (!reset || reset.used || new Date(reset.expires_at).getTime() < Date.now()) {
+    return { error: "Ссылка недействительна или уже истекла" };
+  }
+
+  run("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?", [
+    hashPassword(password),
+    nowIso(),
+    reset.user_id,
+  ]);
+  run("UPDATE password_resets SET used = 1 WHERE id = ?", [reset.id]);
+  run("DELETE FROM sessions WHERE user_id = ?", [reset.user_id]);
+
+  return { success: "Пароль изменён. Теперь можно войти с новым паролем." };
+}
+
+export async function updateProfileAction(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const user = await getCurrentUser();
+  if (!user) return { error: "Требуется авторизация" };
+  const name = readString(formData, "name");
+  const bio = readString(formData, "bio");
+  const phone = readString(formData, "phone");
+  const level = readString(formData, "level");
+  if (name.length < 2) return { error: "Имя должно содержать минимум 2 символа" };
+
+  const avatar = readString(formData, "avatar_url");
+  run("UPDATE users SET name = ?, updated_at = ? WHERE id = ?", [
+    name,
+    nowIso(),
+    user.id,
+  ]);
+  run(
+    "UPDATE profiles SET bio = ?, phone = ?, avatar_url = ?, updated_at = ? WHERE user_id = ?",
+    [bio, phone, avatar, nowIso(), user.id],
+  );
+  if (user.role === "student" && level) {
+    run("UPDATE students SET level = ? WHERE user_id = ?", [level, user.id]);
+  }
+  if (user.role === "teacher") {
+    const specialization = readString(formData, "specialization");
+    run("UPDATE teachers SET specialization = ? WHERE user_id = ?", [
+      specialization,
+      user.id,
+    ]);
+  }
+  revalidatePath("/teacher/settings");
+  revalidatePath("/student/profile");
+  revalidatePath("/teacher");
+  revalidatePath("/student");
+  return { success: "Профиль обновлён" };
+}
+
+export async function changePasswordAction(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const user = await getCurrentUser();
+  if (!user) return { error: "Требуется авторизация" };
+  const current = readString(formData, "current");
+  const password = readString(formData, "password");
+  const repeat = readString(formData, "repeat");
+
+  const row = get<{ password_hash: string }>(
+    "SELECT password_hash FROM users WHERE id = ?",
+    [user.id],
+  );
+  if (!row || !verifyPassword(current, row.password_hash)) {
+    return { error: "Текущий пароль указан неверно" };
+  }
+  const passwordError = validatePassword(password);
+  if (passwordError) return { error: passwordError };
+  if (password !== repeat) return { error: "Новые пароли не совпадают" };
+
+  run("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?", [
+    hashPassword(password),
+    nowIso(),
+    user.id,
+  ]);
+  return { success: "Пароль обновлён" };
+}
+
+export async function acceptInviteAction(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const token = readString(formData, "token");
+  const user = await getCurrentUser();
+  if (!user) {
+    return { error: "Войдите или зарегистрируйтесь, чтобы принять приглашение" };
+  }
+  if (user.role !== "student") {
+    return {
+      error:
+        "Приглашение предназначено для ученика. Войдите в аккаунт ученика, чтобы принять его.",
+    };
+  }
+  if (!token) return { error: "Приглашение недействительно" };
+
+  const invite = get<{
+    id: string;
+    teacher_id: string;
+    email: string;
+    expires_at: string;
+    used: number;
+  }>(
+    "SELECT id, teacher_id, email, expires_at, used FROM invites WHERE token_hash = ?",
+    [hashToken(token)],
+  );
+  if (
+    !invite ||
+    invite.used ||
+    new Date(invite.expires_at).getTime() < Date.now()
+  ) {
+    return { error: "Приглашение недействительно или уже истекло" };
+  }
+  if (invite.email && invite.email !== user.email.toLowerCase()) {
+    return { error: `Это приглашение создано для ${invite.email}` };
+  }
+
+  transaction(() => {
+    run(
+      "INSERT OR IGNORE INTO teacher_students (teacher_id, student_id, created_at) VALUES (?, ?, ?)",
+      [invite.teacher_id, user.id, nowIso()],
+    );
+    if (invite.email) {
+      run("UPDATE invites SET used = 1 WHERE id = ?", [invite.id]);
+    }
+  });
+
+  notify({
+    userId: invite.teacher_id,
+    type: "invite_accepted",
+    title: "Ученик присоединился",
+    body: `${user.name} принял(а) приглашение и добавлен(а) в ваши ученики.`,
+    link: `/teacher/students/${user.id}`,
+  });
+
+  revalidatePath("/teacher/students");
+  revalidatePath("/student");
+  redirect("/student?invited=1");
+}

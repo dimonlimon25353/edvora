@@ -1,0 +1,154 @@
+import {
+  createHash,
+  randomBytes,
+  scryptSync,
+  timingSafeEqual,
+} from "node:crypto";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import { get, run } from "./db";
+import { nowIso, uid } from "./utils";
+import type { AppUser, Role } from "./types";
+
+const SESSION_COOKIE = "edvibe_session";
+const SESSION_DAYS = 30;
+
+export function hashPassword(password: string) {
+  const salt = randomBytes(16).toString("hex");
+  const hash = scryptSync(password, salt, 64).toString("hex");
+  return `scrypt$${salt}$${hash}`;
+}
+
+export function verifyPassword(password: string, stored: string) {
+  try {
+    const [scheme, salt, hash] = stored.split("$");
+    if (scheme !== "scrypt" || !salt || !hash) return false;
+    const expected = Buffer.from(hash, "hex");
+    const actual = scryptSync(password, salt, expected.length);
+    return (
+      expected.length === actual.length && timingSafeEqual(expected, actual)
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function hashToken(token: string) {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+export async function createSession(userId: string) {
+  const token = randomBytes(32).toString("base64url");
+  const expires = new Date(
+    Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000,
+  ).toISOString();
+  run(
+    "INSERT INTO sessions (id, token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?, ?)",
+    [uid(), hashToken(token), userId, expires, nowIso()],
+  );
+  const cookieStore = await cookies();
+  cookieStore.set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: SESSION_DAYS * 24 * 60 * 60,
+  });
+}
+
+export async function destroySession() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE)?.value;
+  if (token) {
+    run("DELETE FROM sessions WHERE token_hash = ?", [hashToken(token)]);
+  }
+  cookieStore.delete(SESSION_COOKIE);
+}
+
+export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+
+  const row = get<AppUser & { expires_at: string }>(
+    `SELECT u.id, u.email, u.role, u.name, u.created_at,
+            p.bio, p.phone, p.avatar_url, p.settings_json,
+            st.level, se.expires_at
+       FROM sessions se
+       JOIN users u ON u.id = se.user_id
+       LEFT JOIN profiles p ON p.user_id = u.id
+       LEFT JOIN students st ON st.user_id = u.id
+      WHERE se.token_hash = ?`,
+    [hashToken(token)],
+  );
+
+  if (!row) return null;
+  if (new Date(row.expires_at).getTime() < Date.now()) {
+    run("DELETE FROM sessions WHERE token_hash = ?", [hashToken(token)]);
+    return null;
+  }
+
+  const profile = get<{
+    bio: string;
+    phone: string;
+    avatar_url: string;
+    settings_json: string;
+  }>(
+    "SELECT bio, phone, avatar_url, settings_json FROM profiles WHERE user_id = ?",
+    [row.id],
+  );
+  const student = get<{ level: string }>(
+    "SELECT level FROM students WHERE user_id = ?",
+    [row.id],
+  );
+
+  return {
+    id: row.id,
+    email: row.email,
+    role: row.role as Role,
+    name: row.name,
+    created_at: row.created_at,
+    bio: profile?.bio ?? "",
+    phone: profile?.phone ?? "",
+    avatar_url: profile?.avatar_url ?? "",
+    level: student?.level ?? null,
+    settings_json: profile?.settings_json ?? "{}",
+  };
+});
+
+export async function requireUser() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  return user;
+}
+
+export async function requireTeacher() {
+  const user = await requireUser();
+  if (user.role !== "teacher") redirect("/student");
+  return user as AppUser & { role: "teacher" };
+}
+
+export async function requireStudent() {
+  const user = await requireUser();
+  if (user.role !== "student") redirect("/teacher");
+  return user as AppUser & { role: "student" };
+}
+
+export function normalizeEmail(email: string) {
+  return email.trim().toLowerCase();
+}
+
+export function validateEmail(email: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+export function validatePassword(password: string) {
+  if (password.length < 8) {
+    return "Пароль должен содержать минимум 8 символов";
+  }
+  if (!/[a-zA-Zа-яА-Я]/.test(password) || !/\d/.test(password)) {
+    return "Пароль должен содержать буквы и цифры";
+  }
+  return null;
+}

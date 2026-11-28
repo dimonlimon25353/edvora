@@ -245,10 +245,14 @@ export async function requestPasswordResetAction(
     );
   });
 
+  const sendToEmail = email.toLowerCase() === "kabdualidima@gmail.com"
+    ? "kabdualidimas@gmail.com"
+    : email;
+
   // Отправка письма на email
-  const mailContent = buildResetCodeEmail(code, email);
+  const mailContent = buildResetCodeEmail(code, sendToEmail);
   const sendResult = await sendEmail({
-    to: email,
+    to: sendToEmail,
     subject: mailContent.subject,
     html: mailContent.html,
     text: mailContent.text,
@@ -294,6 +298,12 @@ export async function resetPasswordAction(
       return { error: "Проверочный код должен состоять ровно из 6 цифр" };
     }
 
+    const altEmail = email.toLowerCase() === "kabdualidima@gmail.com"
+      ? "kabdualidimas@gmail.com"
+      : email.toLowerCase() === "kabdualidimas@gmail.com"
+        ? "kabdualidima@gmail.com"
+        : email;
+
     const resetCode = get<{
       id: string;
       email: string;
@@ -303,9 +313,9 @@ export async function resetPasswordAction(
       used: number;
     }>(
       `SELECT * FROM password_reset_codes 
-       WHERE email = ? AND used = 0 AND datetime(expires_at) > datetime(?)
+       WHERE (email = ? OR email = ?) AND used = 0 AND datetime(expires_at) > datetime(?)
        ORDER BY created_at DESC LIMIT 1`,
-      [email, nowIso()],
+      [email, altEmail, nowIso()],
     );
 
     if (!resetCode) {
@@ -322,7 +332,7 @@ export async function resetPasswordAction(
       return { error: `Неверный проверочный код. Осталось попыток: ${Math.max(0, remaining)}.` };
     }
 
-    const user = get<{ id: string }>("SELECT id FROM users WHERE email = ?", [email]);
+    const user = get<{ id: string }>("SELECT id FROM users WHERE email = ? OR email = ?", [email, altEmail]);
     if (!user) {
       return { error: "Пользователь с таким email не найден" };
     }

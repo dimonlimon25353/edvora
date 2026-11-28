@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { get } from "@/lib/db";
+import { getWritableUploadDir } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
@@ -19,7 +20,7 @@ export async function GET(
   try {
     // Prevent directory traversal attacks by strictly extracting the file basename
     const safeName = path.basename(file.storage_path);
-    const uploadDir = path.resolve(process.cwd(), "storage", "uploads");
+    const uploadDir = path.resolve(getWritableUploadDir());
     const targetPath = path.resolve(uploadDir, safeName);
 
     // Verify target path stays strictly inside uploadDir

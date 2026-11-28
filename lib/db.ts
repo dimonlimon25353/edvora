@@ -1,11 +1,65 @@
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { DatabaseSync } from "node:sqlite";
 
-const dataDir = path.join(process.cwd(), "data");
-if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+function getWritableDataDir(): string {
+  if (process.env.DATA_DIR) {
+    try {
+      if (!fs.existsSync(process.env.DATA_DIR)) {
+        fs.mkdirSync(process.env.DATA_DIR, { recursive: true });
+      }
+      return process.env.DATA_DIR;
+    } catch {}
+  }
 
+  // Detect serverless environments (Vercel, AWS Lambda, etc.) where /var/task is read-only
+  const isServerless = Boolean(
+    process.env.VERCEL ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.LAMBDA_TASK_ROOT ||
+    (typeof process.cwd === "function" && process.cwd().startsWith("/var/task"))
+  );
+
+  if (isServerless) {
+    const tmpDir = path.join(os.tmpdir(), "edvora-data");
+    try {
+      if (!fs.existsSync(tmpDir)) {
+        fs.mkdirSync(tmpDir, { recursive: true });
+      }
+    } catch {}
+    return tmpDir;
+  }
+
+  const localDir = path.join(process.cwd(), "data");
+  try {
+    if (!fs.existsSync(localDir)) {
+      fs.mkdirSync(localDir, { recursive: true });
+    }
+    return localDir;
+  } catch {
+    const tmpDir = path.join(os.tmpdir(), "edvora-data");
+    try {
+      if (!fs.existsSync(tmpDir)) {
+        fs.mkdirSync(tmpDir, { recursive: true });
+      }
+    } catch {}
+    return tmpDir;
+  }
+}
+
+const dataDir = getWritableDataDir();
 const dbPath = process.env.DATABASE_PATH || path.join(dataDir, "edvibe.db");
+
+// If running in serverless / tmp and dbPath doesn't exist, copy from bundled template.db if present
+try {
+  if (!fs.existsSync(/*turbopackIgnore: true*/ dbPath)) {
+    const templatePath = path.join(process.cwd(), "template.db");
+    if (fs.existsSync(/*turbopackIgnore: true*/ templatePath)) {
+      fs.copyFileSync(templatePath, dbPath);
+    }
+  }
+} catch {}
 
 const schema = `
 PRAGMA journal_mode = WAL;

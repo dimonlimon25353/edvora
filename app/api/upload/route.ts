@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { run } from "@/lib/db";
 import { nowIso, uid } from "@/lib/utils";
+import { getWritableUploadDir } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
@@ -70,8 +71,7 @@ export async function POST(request: Request) {
   const ext = path.extname(original).slice(0, 10).replace(/[^.\w]/g, "");
   const id = uid();
   const storageName = `${id}${ext}`;
-  const uploadDir = path.join(process.cwd(), "storage", "uploads");
-  await fs.mkdir(uploadDir, { recursive: true });
+  const uploadDir = getWritableUploadDir();
   const storagePath = path.join(uploadDir, storageName);
   const buffer = Buffer.from(await file.arrayBuffer());
   await fs.writeFile(storagePath, buffer);

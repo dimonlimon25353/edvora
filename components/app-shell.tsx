@@ -96,20 +96,6 @@ function navFor(
       },
     ];
 
-    if (isSupportEmail(email)) {
-      groups.push({
-        title: "Администрирование",
-        items: [
-          {
-            href: "/admin/support",
-            label: "Панель поддержки",
-            icon: Headphones,
-            accent: true,
-          },
-        ],
-      });
-    }
-
     return groups;
   }
   return [

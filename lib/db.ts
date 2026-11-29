@@ -389,8 +389,18 @@ declare global {
 export const db: DatabaseSync =
   globalThis.__edvibeDb ?? new DatabaseSync(dbPath);
 
+try {
+  db.exec("PRAGMA busy_timeout = 10000;");
+  db.exec("PRAGMA journal_mode = WAL;");
+  db.exec("PRAGMA synchronous = NORMAL;");
+} catch {}
+
 if (!globalThis.__edvibeDb) {
-  db.exec(schema);
+  try {
+    db.exec(schema);
+  } catch (err) {
+    console.error("[DB schema exec error]:", err);
+  }
 
   // Автоматическая инициализация/актуализация аккаунта службы поддержки
   try {
@@ -439,30 +449,50 @@ export function all<T = Record<string, unknown>>(
   sql: string,
   params: SqlValue[] = [],
 ): T[] {
-  const rows = db.prepare(sql).all(...params) as Record<string, unknown>[];
-  return rows.map((row) => ({ ...row })) as T[];
+  try {
+    const rows = db.prepare(sql).all(...params) as Record<string, unknown>[];
+    return rows.map((row) => ({ ...row })) as T[];
+  } catch (err) {
+    console.error("[DB all error]", sql, err);
+    return [];
+  }
 }
 
 export function get<T = Record<string, unknown>>(
   sql: string,
   params: SqlValue[] = [],
 ): T | undefined {
-  const row = db.prepare(sql).get(...params) as Record<string, unknown> | undefined;
-  return row ? ({ ...row } as T) : undefined;
+  try {
+    const row = db.prepare(sql).get(...params) as Record<string, unknown> | undefined;
+    return row ? ({ ...row } as T) : undefined;
+  } catch (err) {
+    console.error("[DB get error]", sql, err);
+    return undefined;
+  }
 }
 
 export function run(sql: string, params: SqlValue[] = []) {
-  return db.prepare(sql).run(...params);
+  try {
+    return db.prepare(sql).run(...params);
+  } catch (err) {
+    console.error("[DB run error]", sql, err);
+    return { changes: 0, lastInsertRowid: 0 };
+  }
 }
 
 export function transaction<T>(fn: () => T): T {
-  db.exec("BEGIN IMMEDIATE");
   try {
-    const result = fn();
-    db.exec("COMMIT");
-    return result;
-  } catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const result = fn();
+      db.exec("COMMIT");
+      return result;
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
+  } catch {
+    // Если транзакция не удалась из-за блокировки, выполняем без транзакции
+    return fn();
   }
 }

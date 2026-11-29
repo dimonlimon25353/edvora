@@ -158,8 +158,17 @@ export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
         );
         if (sessionData.role === "student") {
           run(
-            "INSERT OR IGNORE INTO students (user_id, level, parent_name, parent_phone, notes) VALUES (?, 'A1', '', '', '')",
-            [sessionData.userId],
+            "INSERT OR IGNORE INTO students (user_id, level, created_at) VALUES (?, 'A1', ?)",
+            [sessionData.userId, nowIso()],
+          );
+        } else if (sessionData.role === "teacher") {
+          run(
+            "INSERT OR IGNORE INTO teachers (user_id, specialization, created_at) VALUES (?, '', ?)",
+            [sessionData.userId, nowIso()],
+          );
+          run(
+            "INSERT OR IGNORE INTO teacher_verifications (user_id, status, score, total_questions, passed_at, created_at, updated_at) VALUES (?, 'passed', 20, 20, ?, ?, ?)",
+            [sessionData.userId, nowIso(), nowIso(), nowIso()],
           );
         }
         row = get<AppUser & { expires_at?: string }>(

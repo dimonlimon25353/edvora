@@ -51,9 +51,6 @@ export async function startTeacherTestAction(): Promise<StartTestResult> {
   }
 
   const current = getTeacherVerification(user.id);
-  if (current.status === "passed") {
-    return { ok: false, error: "Вы уже успешно подтвердили свою квалификацию!" };
-  }
 
   if (current.isOnCooldown) {
     return {
@@ -141,15 +138,25 @@ export async function submitTeacherTestAction(
 
   const passed = score >= PASSING_SCORE;
 
+  const isAdmin =
+    user.email.toLowerCase() === "kabdualidimas@gmail.com" ||
+    user.email.toLowerCase() === "kabdualidima@gmail.com";
+
   let cooldownUntil: string | null = null;
   let cooldownFormatted = "";
 
   if (!passed) {
-    // Не сдал -> 7 дней кулдаун
-    const cooldownDate = new Date(now + COOLDOWN_DAYS * 24 * 3600 * 1000);
-    cooldownUntil = cooldownDate.toISOString();
-    cooldownFormatted = "7 дней";
+    if (!isAdmin) {
+      // Не сдал -> 7 дней кулдаун для обычных учителей
+      const cooldownDate = new Date(now + COOLDOWN_DAYS * 24 * 3600 * 1000);
+      cooldownUntil = cooldownDate.toISOString();
+      cooldownFormatted = "7 дней";
+    } else {
+      cooldownFormatted = "Режим администратора (без блокировки)";
+    }
   }
+
+  const finalStatus = passed || (isAdmin && record?.status === "passed") ? "passed" : "failed";
 
   transaction(() => {
     if (record) {
@@ -164,11 +171,11 @@ export async function submitTeacherTestAction(
                 updated_at = ?
           WHERE user_id = ?`,
         [
-          passed ? "passed" : "failed",
+          finalStatus,
           score,
           passed ? nowIsoString : record.passed_at,
           nowIsoString,
-          passed ? null : cooldownUntil,
+          passed || isAdmin ? null : cooldownUntil,
           nowIsoString,
           user.id,
         ]
@@ -179,12 +186,11 @@ export async function submitTeacherTestAction(
          (user_id, status, score, total_questions, passed_at, last_attempt_at, cooldown_until, created_at, updated_at)
          VALUES (?, ?, ?, 20, ?, ?, ?, ?, ?)`,
         [
-          user.id,
-          passed ? "passed" : "failed",
+          finalStatus,
           score,
           passed ? nowIsoString : null,
           nowIsoString,
-          passed ? null : cooldownUntil,
+          passed || isAdmin ? null : cooldownUntil,
           nowIsoString,
           nowIsoString,
         ]

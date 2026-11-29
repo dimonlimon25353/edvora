@@ -232,6 +232,16 @@ export default async function TeacherSettingsPage() {
               )}
             </div>
 
+            {verification.status === "passed" && (
+              <div className="mt-4 flex justify-end">
+                <Link
+                  href="/teacher/verification?test=1"
+                  className="btn btn-sm border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-semibold"
+                >
+                  Пройти тест (20 вопросов, 10 мин)
+                </Link>
+              </div>
+            )}
             {verification.status !== "passed" && !verification.isOnCooldown && (
               <div className="mt-4 flex justify-end">
                 <Link

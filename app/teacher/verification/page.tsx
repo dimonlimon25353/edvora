@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { requireTeacher } from "@/lib/auth";
 import { getTeacherVerification } from "@/lib/teacher-verification";
 import { TeacherVerificationTest } from "@/components/teacher-verification-test";
@@ -13,10 +14,12 @@ export default async function TeacherVerificationPage() {
 
   return (
     <div className="py-4">
-      <TeacherVerificationTest
-        initialState={verification}
-        userName={user.name}
-      />
+      <Suspense fallback={<div className="p-8 text-center text-slate-500">Загрузка...</div>}>
+        <TeacherVerificationTest
+          initialState={verification}
+          userName={user.name}
+        />
+      </Suspense>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   AlertTriangle,
@@ -33,8 +33,11 @@ interface Props {
 
 export function TeacherVerificationTest({ initialState, userName }: Props) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const wantsTest = searchParams.get("test") === "1";
   const [state, setState] = useState<VerificationState>(initialState);
   const [testActive, setTestActive] = useState(false);
+  const [forcePractice, setForcePractice] = useState(wantsTest);
   const [questions, setQuestions] = useState<ClientQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
@@ -144,35 +147,51 @@ export function TeacherVerificationTest({ initialState, userName }: Props) {
   const isTimeUrgent = secondsRemaining < 30; // less than 30 sec
 
   // 1. УЖЕ СДАЛ (PASSED)
-  if (state.status === "passed" && !submitResult) {
+  if (state.status === "passed" && !submitResult && !forcePractice) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-12 text-center">
-        <div className="overflow-hidden rounded-[28px] border border-[#e2e8f0] bg-white p-8 shadow-sm sm:p-12">
+      <div className="mx-auto max-w-2xl px-4 py-8 text-center">
+        <div className="overflow-hidden rounded-[28px] border border-[#e2e8f0] bg-white p-8 shadow-sm sm:p-10">
           <div className="mx-auto grid h-20 w-20 place-items-center rounded-3xl bg-emerald-50 text-emerald-600 ring-8 ring-emerald-50/50">
             <ShieldCheck size={44} />
           </div>
-          <span className="mt-6 inline-flex items-center gap-1.5 rounded-full bg-emerald-100/70 px-3.5 py-1 text-[12px] font-bold text-emerald-800">
+          <span className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-emerald-100/70 px-3.5 py-1 text-[12px] font-bold text-emerald-800">
             <CheckCircle2 size={14} /> Квалификация подтверждена
           </span>
-          <h1 className="mt-4 text-[26px] font-black tracking-tight text-slate-900 sm:text-[30px]">
+          <h1 className="mt-3 text-[26px] font-black tracking-tight text-slate-900 sm:text-[30px]">
             Уровень владения: Native / C2
           </h1>
-          <p className="mx-auto mt-3 max-w-md text-[14px] leading-relaxed text-slate-600">
-            Поздравляем, {userName}! Ваш уровень английского языка подтверждён на уровне носителя. Вы имеете полный доступ к созданию уроков, тестов, домашних заданий и управлению учениками.
+          <p className="mx-auto mt-2 max-w-md text-[14px] leading-relaxed text-slate-600">
+            Поздравляем, {userName}! Ваш уровень английского языка подтверждён на уровне носителя. Вы имеете полный доступ к платформе.
           </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link
-              href="/teacher"
+
+          <div className="my-6 rounded-2xl border border-blue-100 bg-blue-50/60 p-4 text-left">
+            <div className="flex items-start gap-3">
+              <Sparkles size={20} className="shrink-0 text-[#2f80ed] mt-0.5" />
+              <div>
+                <p className="text-[14px] font-bold text-slate-900">
+                  Хотите пройти или проверить тест?
+                </p>
+                <p className="mt-0.5 text-[12.5px] text-slate-600">
+                  Вы можете запустить тест в любое время, чтобы проверить свои знания (20 вопросов, 10 минут, уровень Native).
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setForcePractice(true)}
               className="inline-flex items-center gap-2 rounded-2xl bg-[#2f80ed] px-6 py-3.5 text-[14px] font-bold text-white shadow-md shadow-[#2f80ed]/20 transition hover:bg-[#256ecf]"
             >
-              Перейти в кабинет учителя
-              <ArrowRight size={16} />
-            </Link>
+              <RotateCcw size={16} />
+              Пройти тест (20 вопросов, 10 мин)
+            </button>
             <Link
-              href="/teacher/settings"
+              href="/teacher"
               className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-[14px] font-semibold text-slate-700 hover:bg-slate-50"
             >
-              Настройки профиля
+              В кабинет учителя
             </Link>
           </div>
         </div>

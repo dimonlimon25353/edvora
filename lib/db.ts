@@ -427,13 +427,13 @@ if (!globalThis.__edvibeDb) {
       `).run();
     }
 
-    // Автоматическая верификация для Димаша и существующих учителей платформы
+    // Требование обязательной проверки: учитель должен подтвердить квалификацию через тест
     const adminTeachers = db.prepare("SELECT id FROM users WHERE email IN ('kabdualidimas@gmail.com', 'kabdualidima@gmail.com')").all() as { id: string }[];
     for (const t of adminTeachers) {
       db.prepare(`
-        INSERT INTO teacher_verifications (user_id, status, score, total_questions, passed_at, created_at, updated_at)
-        VALUES (?, 'passed', 20, 20, datetime('now'), datetime('now'), datetime('now'))
-        ON CONFLICT(user_id) DO UPDATE SET status = 'passed', score = 20, passed_at = COALESCE(passed_at, datetime('now'))
+        INSERT INTO teacher_verifications (user_id, status, score, total_questions, created_at, updated_at)
+        VALUES (?, 'pending', 0, 20, datetime('now'), datetime('now'))
+        ON CONFLICT(user_id) DO UPDATE SET status = 'pending', score = 0, passed_at = NULL, cooldown_until = NULL
       `).run(t.id);
     }
   } catch (err) {

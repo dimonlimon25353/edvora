@@ -11,6 +11,7 @@ import {
   Award,
   CheckCircle2,
   Clock,
+  GraduationCap,
   HelpCircle,
   Lock,
   RotateCcw,
@@ -223,7 +224,7 @@ export function TeacherVerificationTest({ initialState, userName }: Props) {
           </div>
 
           <h2 className="mt-5 text-[26px] font-black tracking-tight text-slate-900 sm:text-[30px]">
-            {isSuccess ? "Тест успешно сдан!" : "Тест не пройден"}
+            {isSuccess ? "Тест успешно сдан!" : "Тест не пройден — Вы переведены в ученики"}
           </h2>
 
           <div className="mt-4 flex items-center justify-center gap-2 text-[18px] font-bold text-slate-800">
@@ -244,29 +245,35 @@ export function TeacherVerificationTest({ initialState, userName }: Props) {
 
           <p className="mx-auto mt-4 max-w-lg text-[14px] leading-relaxed text-slate-600">
             {isSuccess
-              ? "Поздравляем! Вы набрали необходимый балл и подтвердили высочайший уровень владения языком. Все функции преподавателя теперь активны."
-              : `К сожалению, вы не набрали минимальные 16 баллов (80%) за 10 минут. В соответствии с правилами верификации, повторная попытка будет доступна через 7 дней.`}
+              ? "Поздравляем! Вы набрали необходимый балл и подтвердили высочайший уровень владения языком. Все функции преподавателя разблокированы."
+              : "К сожалению, вы не набрали минимальные 16 баллов (80%) за 10 минут. По правилам платформы ваша роль автоматически изменена на «Ученик». Теперь вам доступны уроки, домашние задания и материалы для обучения."}
           </p>
 
           {!isSuccess && (
-            <div className="mx-auto mt-6 flex max-w-md items-center justify-center gap-2 rounded-2xl border border-rose-200/80 bg-rose-50/70 p-4 text-[13px] font-medium text-rose-800">
-              <Clock size={18} className="shrink-0 text-rose-600" />
-              <span>Повторное тестирование откроется через 7 дней</span>
+            <div className="mx-auto mt-6 flex max-w-md items-center justify-center gap-2 rounded-2xl border border-amber-200/80 bg-amber-50/70 p-4 text-[13px] font-medium text-amber-900">
+              <GraduationCap size={20} className="shrink-0 text-amber-700" />
+              <span>Ваш текущий статус: Ученик платформы EDVORA</span>
             </div>
           )}
 
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link
-              href="/teacher"
-              className={`inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 text-[14px] font-bold text-white shadow-md transition ${
-                isSuccess
-                  ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20"
-                  : "bg-slate-800 hover:bg-slate-900 shadow-slate-800/20"
-              }`}
-            >
-              Перейти в панель учителя
-              <ArrowRight size={16} />
-            </Link>
+            {isSuccess ? (
+              <Link
+                href="/teacher"
+                className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-6 py-3.5 text-[14px] font-bold text-white shadow-md transition hover:bg-emerald-700 shadow-emerald-600/20"
+              >
+                Перейти в панель учителя
+                <ArrowRight size={16} />
+              </Link>
+            ) : (
+              <Link
+                href="/student"
+                className="inline-flex items-center gap-2 rounded-2xl bg-[#2f80ed] px-6 py-3.5 text-[14px] font-bold text-white shadow-md transition hover:bg-[#256ecf] shadow-[#2f80ed]/20"
+              >
+                Перейти в кабинет ученика
+                <ArrowRight size={16} />
+              </Link>
+            )}
           </div>
         </div>
 

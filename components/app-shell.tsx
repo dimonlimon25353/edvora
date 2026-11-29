@@ -53,9 +53,26 @@ interface NavGroup {
 function navFor(
   role: "teacher" | "student",
   counts: { review: number; unread: number },
-  email?: string
+  email?: string,
+  isLocked?: boolean,
 ): NavGroup[] {
   if (role === "teacher") {
+    if (isLocked) {
+      return [
+        {
+          title: "Требуется проверка",
+          items: [
+            {
+              href: "/teacher/verification",
+              label: "Пройти тест (C2)",
+              icon: ShieldCheck,
+              accent: true,
+            },
+          ],
+        },
+      ];
+    }
+
     const groups: NavGroup[] = [
       {
         title: "Обзор",
@@ -144,18 +161,25 @@ export function AppShell({
   user,
   reviewCount = 0,
   unreadCount = 0,
+  isTeacherLocked = false,
   children,
 }: {
   user: AppUser;
   reviewCount?: number;
   unreadCount?: number;
+  isTeacherLocked?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
-  const nav = navFor(user.role, { review: reviewCount, unread: unreadCount }, user.email);
+  const nav = navFor(
+    user.role,
+    { review: reviewCount, unread: unreadCount },
+    user.email,
+    isTeacherLocked,
+  );
 
   useEffect(() => {
     setMobileOpen(false);

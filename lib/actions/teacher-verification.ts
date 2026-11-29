@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getCurrentUser, requireTeacher } from "@/lib/auth";
+import { createSession, getCurrentUser, requireTeacher } from "@/lib/auth";
 import { get, run, transaction } from "@/lib/db";
 import { nowIso } from "@/lib/utils";
 import {
@@ -29,6 +29,7 @@ export interface SubmitTestResult {
   score?: number;
   total?: number;
   passed?: boolean;
+  demotedToStudent?: boolean;
   cooldownUntil?: string | null;
   cooldownFormatted?: string;
   results?: Array<{
@@ -146,19 +147,23 @@ export async function submitTeacherTestAction(
   let cooldownFormatted = "";
 
   if (!passed) {
-    if (!isAdmin) {
-      // Не сдал -> 7 дней кулдаун для обычных учителей
-      const cooldownDate = new Date(now + COOLDOWN_DAYS * 24 * 3600 * 1000);
-      cooldownUntil = cooldownDate.toISOString();
-      cooldownFormatted = "7 дней";
-    } else {
-      cooldownFormatted = "Режим администратора (без блокировки)";
-    }
+    const cooldownDate = new Date(now + COOLDOWN_DAYS * 24 * 3600 * 1000);
+    cooldownUntil = cooldownDate.toISOString();
+    cooldownFormatted = "7 дней";
   }
 
-  const finalStatus = passed || (isAdmin && record?.status === "passed") ? "passed" : "failed";
+  const finalStatus = passed ? "passed" : "failed";
 
   transaction(() => {
+    if (!passed) {
+      // Пользователь не сдал тест квалификации -> понижение роли до ученика
+      run("UPDATE users SET role = 'student', updated_at = ? WHERE id = ?", [nowIsoString, user.id]);
+      run("INSERT OR IGNORE INTO students (user_id, level, created_at) VALUES (?, 'A1', ?)", [
+        user.id,
+        nowIsoString,
+      ]);
+    }
+
     if (record) {
       run(
         `UPDATE teacher_verifications
@@ -175,7 +180,7 @@ export async function submitTeacherTestAction(
           score,
           passed ? nowIsoString : record.passed_at,
           nowIsoString,
-          passed || isAdmin ? null : cooldownUntil,
+          passed ? null : cooldownUntil,
           nowIsoString,
           user.id,
         ]
@@ -190,7 +195,7 @@ export async function submitTeacherTestAction(
           score,
           passed ? nowIsoString : null,
           nowIsoString,
-          passed || isAdmin ? null : cooldownUntil,
+          passed ? null : cooldownUntil,
           nowIsoString,
           nowIsoString,
         ]
@@ -198,15 +203,22 @@ export async function submitTeacherTestAction(
     }
   });
 
+  if (!passed) {
+    // Обновляем сессию пользователя, чтобы роль 'student' вступила в силу
+    await createSession(user.id);
+  }
+
   revalidatePath("/teacher");
   revalidatePath("/teacher/settings");
   revalidatePath("/teacher/verification");
+  revalidatePath("/student");
 
   return {
     ok: true,
     score,
     total: 20,
     passed,
+    demotedToStudent: !passed,
     cooldownUntil,
     cooldownFormatted,
     results: detailedResults,

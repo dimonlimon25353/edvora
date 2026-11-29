@@ -199,8 +199,8 @@ export function getTeacherVerification(userId: string): VerificationState {
 
     if (!row) {
       return {
-        status: "passed",
-        score: 20,
+        status: "pending",
+        score: 0,
         totalQuestions: 20,
         passedAt: null,
         lastAttemptAt: null,
@@ -255,8 +255,8 @@ export function getTeacherVerification(userId: string): VerificationState {
   } catch (err) {
     console.error("[getTeacherVerification error]", err);
     return {
-      status: "passed",
-      score: 20,
+      status: "pending",
+      score: 0,
       totalQuestions: 20,
       passedAt: null,
       lastAttemptAt: null,

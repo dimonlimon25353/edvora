@@ -329,10 +329,14 @@ export function ResetPasswordForm({
   token = "",
   initialEmail = "",
   initialCode = "",
+  sig = "",
+  exp = "",
 }: {
   token?: string;
   initialEmail?: string;
   initialCode?: string;
+  sig?: string;
+  exp?: string;
 }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(
     resetPasswordAction,
@@ -351,11 +355,13 @@ export function ResetPasswordForm({
       </p>
       <form action={action} className="mt-6 space-y-4">
         <input type="hidden" name="token" value={token} />
+        <input type="hidden" name="sig" value={sig} />
+        <input type="hidden" name="exp" value={exp} />
         <ErrorBox message={state.error} />
         <SuccessBox message={state.success} />
         {state.success ? (
-          <Link href="/login?reset=1" className="btn btn-primary w-full">
-            Войти с новым паролем <ArrowRight size={16} />
+          <Link href={state.resetLink || "/login?reset=1"} className="btn btn-primary w-full">
+            {state.resetLink ? "Перейти в личный кабинет" : "Войти с новым паролем"} <ArrowRight size={16} />
           </Link>
         ) : (
           <>

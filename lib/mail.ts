@@ -22,6 +22,8 @@ export async function sendEmail({
 
   console.log(`[Mail] Attempting send to ${to}. Config: SMTP_HOST=${Boolean(host)}, SMTP_USER=${Boolean(user)}, SMTP_PASS=${Boolean(pass)}, RESEND=${Boolean(resendKey)}`);
 
+  let smtpErrorMsg: string | undefined;
+
   // 1. Try SMTP if configured (Gmail, etc. - sends to ANY recipient without domain restriction)
   if ((host || user?.endsWith("@gmail.com")) && user && pass) {
     try {
@@ -31,12 +33,18 @@ export async function sendEmail({
           ? {
               service: "gmail",
               auth: { user, pass },
+              connectionTimeout: 6000,
+              greetingTimeout: 6000,
+              socketTimeout: 10000,
             }
           : {
               host,
               port,
               secure: port === 465 || process.env.SMTP_SECURE === "true",
               auth: { user, pass },
+              connectionTimeout: 6000,
+              greetingTimeout: 6000,
+              socketTimeout: 10000,
             }
       );
 
@@ -51,11 +59,8 @@ export async function sendEmail({
       console.log(`[Mail] SMTP email sent successfully to ${to}. ID: ${info.messageId}`);
       return { success: true };
     } catch (smtpError) {
-      console.error("[Mail] SMTP send failed:", smtpError);
-      return {
-        success: false,
-        error: smtpError instanceof Error ? smtpError.message : "Ошибка отправки письма через SMTP",
-      };
+      console.error("[Mail] SMTP send failed, trying fallback:", smtpError);
+      smtpErrorMsg = smtpError instanceof Error ? smtpError.message : "SMTP failure";
     }
   }
 
@@ -77,25 +82,19 @@ export async function sendEmail({
         }),
       });
       if (response.ok) {
+        console.log(`[Mail] Resend email sent successfully to ${to}`);
         return { success: true };
       }
       const data = (await response.json().catch(() => ({}))) as { message?: string };
       console.error("[Mail] Resend error:", data);
-      return { success: false, error: data.message || "Ошибка отправки через Resend" };
+      return { success: false, error: data.message || smtpErrorMsg || "Ошибка отправки через Resend" };
     } catch (err) {
       console.error("[Mail] Resend fetch failed:", err);
-      return { success: false, error: err instanceof Error ? err.message : "Сбой сети при отправке письма" };
+      return { success: false, error: err instanceof Error ? err.message : (smtpErrorMsg || "Сбой сети при отправке письма") };
     }
   }
 
-  // 3. Fallback / Dev mode: log to server console
-  console.log("=================================================");
-  console.log(`[EDVORA MAIL DEV] To: ${to}`);
-  console.log(`[EDVORA MAIL DEV] Subject: ${subject}`);
-  console.log(text || html);
-  console.log("=================================================");
-
-  return { success: true };
+  return { success: false, error: smtpErrorMsg || "Почтовый шлюз не настроен" };
 }
 
 export function buildResetCodeEmail(code: string, recipientEmail: string): { subject: string; html: string; text: string } {

@@ -35,7 +35,6 @@ import { logoutAction } from "@/lib/actions/auth";
 import { cn } from "@/lib/utils";
 import type { AppUser } from "@/lib/types";
 import { isSupportEmail } from "@/lib/types";
-import { SupportWidget } from "@/components/support/support-widget";
 
 interface NavItem {
   href: string;
@@ -373,8 +372,6 @@ export function AppShell({
         <main className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </main>
-
-        <SupportWidget user={user} />
       </div>
     </div>
   );

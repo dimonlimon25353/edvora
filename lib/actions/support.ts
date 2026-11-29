@@ -1,13 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { get, all, run, transaction } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { isSupportEmail } from "@/lib/types";
 import { notify } from "@/lib/queries";
 import { nowIso, uid } from "@/lib/utils";
 import { sendEmail } from "@/lib/mail";
-import type { SupportTicket, SupportMessage } from "@/lib/types";
+import type { SupportTicket, SupportMessage, Role } from "@/lib/types";
 
 export interface SupportActionState {
   error?: string;
@@ -16,19 +17,32 @@ export interface SupportActionState {
 }
 
 /**
- * Получить активное обращение текущего пользователя вместе с историей сообщений
+ * Получить активное обращение текущего пользователя или гостя вместе с историей сообщений
  */
 export async function getMySupportChat(): Promise<{
   ticket: SupportTicket | null;
   messages: SupportMessage[];
 }> {
   const user = await getCurrentUser();
-  if (!user) return { ticket: null, messages: [] };
+  const cookieStore = await cookies();
+  const guestEmail = cookieStore.get("edvora_support_email")?.value;
 
-  const ticket = get<SupportTicket>(
-    `SELECT * FROM support_tickets WHERE user_id = ? ORDER BY updated_at DESC LIMIT 1`,
-    [user.id]
-  );
+  let ticket: SupportTicket | undefined;
+
+  if (user) {
+    ticket = get<SupportTicket>(
+      `SELECT * FROM support_tickets WHERE user_id = ? ORDER BY updated_at DESC LIMIT 1`,
+      [user.id]
+    );
+  } else if (guestEmail) {
+    const guestUser = get<{ id: string }>("SELECT id FROM users WHERE email = ?", [guestEmail.toLowerCase()]);
+    if (guestUser) {
+      ticket = get<SupportTicket>(
+        `SELECT * FROM support_tickets WHERE user_id = ? ORDER BY updated_at DESC LIMIT 1`,
+        [guestUser.id]
+      );
+    }
+  }
 
   if (!ticket) {
     return { ticket: null, messages: [] };
@@ -47,37 +61,74 @@ export async function getMySupportChat(): Promise<{
 }
 
 /**
- * Отправить сообщение в поддержку от имени ученика или учителя
+ * Отправить реальное сообщение в поддержку (от ученика, учителя или посетителя)
  */
 export async function sendUserSupportMessageAction(
   _prev: SupportActionState,
   formData: FormData
 ): Promise<SupportActionState> {
   const user = await getCurrentUser();
-  if (!user) return { error: "Необходимо войти в аккаунт" };
-
   const messageText = (formData.get("message") as string || "").trim();
-  const subject = (formData.get("subject") as string || "").trim() || "Вопрос по платформе";
+  const rawEmail = (formData.get("email") as string || user?.email || "").trim().toLowerCase();
+  const rawName = (formData.get("name") as string || user?.name || "Посетитель сайта").trim();
+  const subject = (formData.get("subject") as string || "").trim() || "Вопрос в службу поддержки";
 
   if (!messageText) {
-    return { error: "Сообщение не может быть пустым" };
+    return { error: "Пожалуйста, введите текст сообщения" };
   }
+  if (!rawEmail || !rawEmail.includes("@")) {
+    return { error: "Пожалуйста, укажите корректный email для ответа" };
+  }
+
+  let senderUserId = user?.id;
+  let senderName = user?.name || rawName;
+  const senderRole = user?.role === "teacher" ? "Учитель" : user?.role === "student" ? "Ученик" : "Посетитель сайта";
+
+  if (!senderUserId) {
+    let existingUser = get<{ id: string; name: string; role: Role }>("SELECT id, name, role FROM users WHERE email = ?", [rawEmail]);
+    if (!existingUser) {
+      const guestId = uid();
+      run(
+        `INSERT INTO users (id, email, password_hash, role, name, created_at, updated_at)
+         VALUES (?, ?, 'guest_account', 'student', ?, datetime('now'), datetime('now'))`,
+        [guestId, rawEmail, rawName]
+      );
+      run(
+        `INSERT OR IGNORE INTO profiles (user_id, bio, phone, avatar_url, settings_json, updated_at)
+         VALUES (?, '', '', '', '{}', datetime('now'))`,
+        [guestId]
+      );
+      existingUser = { id: guestId, name: rawName, role: "student" };
+    }
+    senderUserId = existingUser.id;
+    senderName = existingUser.name || rawName;
+  }
+
+  try {
+    const cookieStore = await cookies();
+    cookieStore.set("edvora_support_email", rawEmail, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 30 * 24 * 60 * 60,
+    });
+  } catch {}
 
   let ticketId = (formData.get("ticket_id") as string || "").trim();
   const now = nowIso();
 
   transaction(() => {
-    // Если тикет не указан или уже закрыт, ищем или создаём
     let ticket = ticketId
-      ? get<SupportTicket>("SELECT * FROM support_tickets WHERE id = ? AND user_id = ?", [ticketId, user.id])
-      : get<SupportTicket>("SELECT * FROM support_tickets WHERE user_id = ? AND status != 'closed' ORDER BY updated_at DESC LIMIT 1", [user.id]);
+      ? get<SupportTicket>("SELECT * FROM support_tickets WHERE id = ? AND user_id = ?", [ticketId, senderUserId])
+      : get<SupportTicket>("SELECT * FROM support_tickets WHERE user_id = ? AND status != 'closed' ORDER BY updated_at DESC LIMIT 1", [senderUserId]);
 
     if (!ticket) {
       ticketId = uid();
       run(
         `INSERT INTO support_tickets (id, user_id, subject, status, last_message_at, created_at, updated_at)
          VALUES (?, ?, ?, 'open', ?, ?, ?)`,
-        [ticketId, user.id, subject, now, now, now]
+        [ticketId, senderUserId, subject, now, now, now]
       );
     } else {
       ticketId = ticket.id;
@@ -87,46 +138,58 @@ export async function sendUserSupportMessageAction(
       );
     }
 
-    // Сохраняем сообщение
     run(
       `INSERT INTO support_messages (id, ticket_id, sender_id, is_support, message, created_at)
        VALUES (?, ?, ?, 0, ?, ?)`,
-      [uid(), ticketId, user.id, messageText, now]
+      [uid(), ticketId, senderUserId, messageText, now]
     );
 
-    // Уведомляем администратора поддержки на платформе
     const supportUser = get<{ id: string }>("SELECT id FROM users WHERE email = 'kabdualidimas@gmail.com'");
-    if (supportUser && supportUser.id !== user.id) {
+    if (supportUser && supportUser.id !== senderUserId) {
       notify({
         userId: supportUser.id,
         type: "support_new_ticket",
-        title: `Новое обращение от ${user.name}`,
+        title: `Новое обращение от ${senderName}`,
         body: messageText.length > 90 ? messageText.slice(0, 90) + "..." : messageText,
         link: `/teacher/support?ticketId=${ticketId}`,
       });
     }
   });
 
-  // Отправляем письмо-уведомление на почту поддержки kabdualidimas@gmail.com
+  // Отправляем РЕАЛЬНОЕ письмо на почту поддержки kabdualidimas@gmail.com
   sendEmail({
     to: "kabdualidimas@gmail.com",
-    subject: `[EDVORA Поддержка] Новое обращение от ${user.name}: «${subject}»`,
+    subject: `[EDVORA Поддержка] Новое обращение от ${senderName} (${rawEmail})`,
     html: `
-      <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e5e7eb; border-radius: 12px;">
-        <h2 style="color: #2f80ed; margin-top: 0;">Новое обращение в службу поддержки EDVORA</h2>
-        <p><b>Отправитель:</b> ${user.name} (${user.email}, роль: ${user.role === 'teacher' ? 'Учитель' : 'Ученик'})</p>
-        <p><b>Тема:</b> ${subject}</p>
-        <div style="background-color: #f3f4f6; padding: 16px; border-radius: 8px; font-size: 15px; line-height: 1.5; margin: 16px 0;">
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
+        <h2 style="color: #2f80ed; margin: 0 0 16px 0; font-size: 20px;">Новое обращение в службу поддержки EDVORA</h2>
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 14px;">
+          <tr>
+            <td style="padding: 6px 0; color: #64748b; width: 100px;">От кого:</td>
+            <td style="padding: 6px 0; color: #1e293b; font-weight: bold;">${senderName} (${senderRole})</td>
+          </tr>
+          <tr>
+            <td style="padding: 6px 0; color: #64748b;">Email:</td>
+            <td style="padding: 6px 0; color: #2f80ed;">${rawEmail}</td>
+          </tr>
+          <tr>
+            <td style="padding: 6px 0; color: #64748b;">Тема:</td>
+            <td style="padding: 6px 0; color: #1e293b; font-weight: 600;">${subject}</td>
+          </tr>
+        </table>
+        <div style="background-color: #f8fafc; border-left: 4px solid #2f80ed; padding: 16px; border-radius: 8px; font-size: 14px; line-height: 1.6; color: #334155; margin-bottom: 24px;">
           ${messageText.replace(/\n/g, "<br/>")}
         </div>
-        <p><a href="https://edvora-edvora5.vercel.app/teacher/support?ticketId=${ticketId}" style="background-color: #2f80ed; color: white; padding: 10px 18px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">Открыть диалог в Панели поддержки →</a></p>
+        <a href="https://edvora-two-iota.vercel.app/teacher/support?ticketId=${ticketId}" style="display: inline-block; background-color: #2f80ed; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 10px; font-weight: bold; font-size: 14px;">
+          Открыть обращение в панели поддержки →
+        </a>
       </div>
     `,
-    text: `Новое обращение в поддержку от ${user.name} (${user.email}):\n\n${messageText}\n\nОтветить в панели поддержки: https://edvora-edvora5.vercel.app/teacher/support?ticketId=${ticketId}`,
+    text: `Новое обращение в поддержку EDVORA:\nОт: ${senderName} (${rawEmail})\nТема: ${subject}\n\nСообщение:\n${messageText}\n\nОтветить: https://edvora-two-iota.vercel.app/teacher/support?ticketId=${ticketId}`,
   }).catch((err) => console.error("[Support] Admin email send error:", err));
 
   revalidatePath("/teacher/support");
-  return { success: "Сообщение отправлено агенту поддержки", ticketId };
+  return { success: "Ваше сообщение отправлено в службу поддержки", ticketId };
 }
 
 /**
@@ -291,61 +354,4 @@ export async function updateTicketStatusAction(
 
   revalidatePath("/teacher/support");
   return { success: `Статус изменён на: ${status}`, ticketId };
-}
-
-/**
- * Создать тестовое обращение (для проверки работы агентом)
- */
-export async function createSampleTicketAction(): Promise<SupportActionState> {
-  const user = await getCurrentUser();
-  if (!user || !isSupportEmail(user.email)) {
-    return { error: "Доступ запрещён" };
-  }
-
-  let student = get<{ id: string; name: string }>("SELECT id, name FROM users WHERE role = 'student' LIMIT 1");
-  if (!student) {
-    const sId = uid();
-    run(`
-      INSERT OR IGNORE INTO users (id, email, password_hash, role, name, created_at, updated_at)
-      VALUES (?, 'anna.student@edvora.ru', 'scrypt$123$456', 'student', 'Анна Смирнова', datetime('now'), datetime('now'))
-    `, [sId]);
-    run(`
-      INSERT OR IGNORE INTO students (user_id, level, created_at)
-      VALUES (?, 'A2', datetime('now'))
-    `, [sId]);
-    student = { id: sId, name: "Анна Смирнова" };
-  }
-
-  const sampleSubjects = [
-    "Вопрос по проверке домашней работы",
-    "Не получается запустить интерактивный тест",
-    "Как изменить уровень английского в профиле?",
-    "Подскажите по грамматическому правилу Past Simple",
-  ];
-  const sampleMessages = [
-    "Здравствуйте! Я отправил домашнее задание вчера, подскажите, когда учитель его проверит?",
-    "Добрый день! Нажимаю кнопку «Начать тест», но страница загружается долго. Что делать?",
-    "Здравствуйте! Я закончил уровень A1, как мне перейти на A2?",
-    "Подскажите, почему в упражнении глагол не принимает окончание -ed?",
-  ];
-
-  const randIdx = Math.floor(Math.random() * sampleSubjects.length);
-  const ticketId = uid();
-  const now = nowIso();
-
-  transaction(() => {
-    run(
-      `INSERT INTO support_tickets (id, user_id, subject, status, last_message_at, created_at, updated_at)
-       VALUES (?, ?, ?, 'open', ?, ?, ?)`,
-      [ticketId, student.id, sampleSubjects[randIdx], now, now, now]
-    );
-    run(
-      `INSERT INTO support_messages (id, ticket_id, sender_id, is_support, message, created_at)
-       VALUES (?, ?, ?, 0, ?, ?)`,
-      [uid(), ticketId, student.id, sampleMessages[randIdx], now]
-    );
-  });
-
-  revalidatePath("/teacher/support");
-  return { success: "Создано тестовое обращение", ticketId };
 }

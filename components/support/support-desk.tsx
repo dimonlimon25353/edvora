@@ -14,13 +14,11 @@ import {
   AlertCircle,
   Loader2,
   RefreshCw,
-  PlusCircle,
 } from "lucide-react";
 import {
   replySupportMessageAction,
   updateTicketStatusAction,
   getSupportTicketDetails,
-  createSampleTicketAction,
 } from "@/lib/actions/support";
 import type { SupportTicket, SupportMessage } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -67,15 +65,6 @@ export function SupportDesk({
       }
     });
     window.history.pushState(null, "", `/teacher/support?ticketId=${t.id}`);
-  };
-
-  const handleCreateSample = () => {
-    startTransition(async () => {
-      const res = await createSampleTicketAction();
-      if (res.success && res.ticketId) {
-        window.location.href = `/teacher/support?ticketId=${res.ticketId}`;
-      }
-    });
   };
 
   const handleSendReply = () => {
@@ -138,21 +127,9 @@ export function SupportDesk({
               <Headphones className="text-[#2f80ed]" size={20} />
               <h2 className="text-base font-bold text-[#1e253a]">Обращения</h2>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleCreateSample}
-                disabled={isPending}
-                className="flex items-center gap-1 rounded-lg bg-[#eaf3ff] px-2 py-1 text-[11px] font-bold text-[#2f80ed] hover:bg-[#d8e9ff] transition"
-                title="Создать тестовое обращение ученика для проверки"
-              >
-                <PlusCircle size={13} />
-                <span>+ Тест</span>
-              </button>
-              <span className="rounded-full bg-[#eaf3ff] px-2.5 py-0.5 text-xs font-bold text-[#2f80ed]">
-                {tickets.filter((t) => t.status === "open").length} новых
-              </span>
-            </div>
+            <span className="rounded-full bg-[#eaf3ff] px-2.5 py-0.5 text-xs font-bold text-[#2f80ed]">
+              {tickets.filter((t) => t.status === "open").length} новых
+            </span>
           </div>
 
           {/* Поиск */}
@@ -426,9 +403,9 @@ export function SupportDesk({
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center p-8 text-center text-[#94a3b8]">
             <Headphones size={48} className="mb-3 opacity-30 text-[#2f80ed]" />
-            <h3 className="text-base font-bold text-[#1e253a]">Выберите обращение из списка слева</h3>
-            <p className="mt-1 max-w-sm text-xs">
-              Здесь будут отображаться сообщения от учеников и учителей. Вы сможете отвечать на них в реальном времени.
+            <h3 className="text-base font-bold text-[#1e253a]">Служба поддержки EDVORA готова к работе</h3>
+            <p className="mt-1 max-w-sm text-xs leading-5">
+              Когда пользователь (ученик, учитель или посетитель сайта) напишет сообщение в виджет поддержки, обращение мгновенно появится в списке слева, а вам на почту придёт уведомление.
             </p>
           </div>
         )}

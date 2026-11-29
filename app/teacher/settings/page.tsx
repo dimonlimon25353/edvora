@@ -128,8 +128,8 @@ export default async function TeacherSettingsPage() {
           </div>
         </div>
         <div className="relative mt-5 flex flex-wrap gap-2">
-          <a href="#edit" className="btn btn-sm bg-white text-[#246bce] hover:bg-[#f4f9ff]">
-            <UserRound size={14} /> Редактировать профиль
+          <a href="#edit" className="btn btn-sm bg-white !text-[#1f63c9] hover:bg-[#f4f9ff] font-bold shadow-sm">
+            <UserRound size={14} className="text-[#1f63c9]" /> Редактировать профиль
           </a>
           <a
             href="#password"

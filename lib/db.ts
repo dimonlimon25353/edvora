@@ -330,6 +330,25 @@ CREATE TABLE IF NOT EXISTS schedule_events (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS support_tickets (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  subject TEXT NOT NULL DEFAULT 'Обращение в поддержку',
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'answered', 'closed')),
+  last_message_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS support_messages (
+  id TEXT PRIMARY KEY,
+  ticket_id TEXT NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
+  sender_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  is_support INTEGER NOT NULL DEFAULT 0,
+  message TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_teacher_students_teacher ON teacher_students(teacher_id);
 CREATE INDEX IF NOT EXISTS idx_group_members_student ON group_members(student_id);
 CREATE INDEX IF NOT EXISTS idx_cards_teacher ON cards(teacher_id, type);
@@ -343,6 +362,8 @@ CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, read
 CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token_hash);
 CREATE INDEX IF NOT EXISTS idx_events_teacher ON schedule_events(teacher_id, starts_at);
 CREATE INDEX IF NOT EXISTS idx_reset_codes_email ON password_reset_codes(email);
+CREATE INDEX IF NOT EXISTS idx_support_tickets_user ON support_tickets(user_id, status);
+CREATE INDEX IF NOT EXISTS idx_support_messages_ticket ON support_messages(ticket_id, created_at);
 `;
 
 declare global {
@@ -355,6 +376,35 @@ export const db: DatabaseSync =
 
 if (!globalThis.__edvibeDb) {
   db.exec(schema);
+
+  // Автоматическая инициализация/актуализация аккаунта службы поддержки
+  try {
+    const salt = "d1m4s5upp0rt5alt";
+    const { scryptSync } = require("node:crypto");
+    const hash = scryptSync("@dm1n1234", salt, 64).toString("hex");
+    const passHash = `scrypt$${salt}$${hash}`;
+
+    const existingSupport = db.prepare("SELECT id FROM users WHERE email = ?").get("kabdualidimas@gmail.com") as { id: string } | undefined;
+    if (existingSupport) {
+      db.prepare("UPDATE users SET password_hash = ? WHERE email = 'kabdualidimas@gmail.com'").run(passHash);
+    } else {
+      db.prepare(`
+        INSERT INTO users (id, email, password_hash, role, name, created_at, updated_at)
+        VALUES ('teacher-dimas', 'kabdualidimas@gmail.com', ?, 'teacher', 'Димас (Служба поддержки)', datetime('now'), datetime('now'))
+      `).run(passHash);
+      db.prepare(`
+        INSERT OR IGNORE INTO teachers (user_id, specialization, created_at)
+        VALUES ('teacher-dimas', 'Служба поддержки EDVORA', datetime('now'))
+      `).run();
+      db.prepare(`
+        INSERT OR IGNORE INTO profiles (user_id, bio, phone, avatar_url, settings_json, updated_at)
+        VALUES ('teacher-dimas', 'Официальный аккаунт службы поддержки EDVORA', '', '', '{}', datetime('now'))
+      `).run();
+    }
+  } catch (err) {
+    console.error("[DB] Failed to ensure support user:", err);
+  }
+
   globalThis.__edvibeDb = db;
 }
 

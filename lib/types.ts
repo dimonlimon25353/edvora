@@ -277,3 +277,38 @@ export function exerciseTypeLabel(type: string) {
 export function isAutoGraded(type: string) {
   return Boolean(EXERCISE_TYPES.find((item) => item.value === type)?.autoGraded);
 }
+
+export interface SupportTicket {
+  id: string;
+  user_id: string;
+  subject: string;
+  status: "open" | "answered" | "closed";
+  last_message_at: string;
+  created_at: string;
+  updated_at: string;
+  user_name?: string;
+  user_email?: string;
+  user_role?: Role;
+  unread_count?: number;
+}
+
+export interface SupportMessage {
+  id: string;
+  ticket_id: string;
+  sender_id: string;
+  sender_name?: string;
+  sender_email?: string;
+  is_support: number;
+  message: string;
+  created_at: string;
+}
+
+export function isSupportEmail(email?: string | null): boolean {
+  if (!email) return false;
+  const normalized = email.toLowerCase().trim();
+  return normalized === "kabdualidimas@gmail.com" || normalized === "kabdualidima@gmail.com";
+}
+
+export function isSupportUser(user?: { email?: string } | null): boolean {
+  return isSupportEmail(user?.email);
+}

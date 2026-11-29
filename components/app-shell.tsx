@@ -15,6 +15,7 @@ import {
   FileText,
   FolderOpen,
   GraduationCap,
+  Headphones,
   LayoutDashboard,
   LibraryBig,
   LogOut,
@@ -33,6 +34,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { logoutAction } from "@/lib/actions/auth";
 import { cn } from "@/lib/utils";
 import type { AppUser } from "@/lib/types";
+import { isSupportEmail } from "@/lib/types";
+import { SupportWidget } from "@/components/support/support-widget";
 
 interface NavItem {
   href: string;
@@ -47,9 +50,13 @@ interface NavGroup {
   items: NavItem[];
 }
 
-function navFor(role: "teacher" | "student", counts: { review: number; unread: number }): NavGroup[] {
+function navFor(
+  role: "teacher" | "student",
+  counts: { review: number; unread: number },
+  email?: string
+): NavGroup[] {
   if (role === "teacher") {
-    return [
+    const groups: NavGroup[] = [
       {
         title: "Обзор",
         items: [
@@ -89,6 +96,22 @@ function navFor(role: "teacher" | "student", counts: { review: number; unread: n
         ],
       },
     ];
+
+    if (isSupportEmail(email)) {
+      groups.push({
+        title: "Поддержка",
+        items: [
+          {
+            href: "/teacher/support",
+            label: "Служба поддержки",
+            icon: Headphones,
+            accent: true,
+          },
+        ],
+      });
+    }
+
+    return groups;
   }
   return [
     {
@@ -145,7 +168,7 @@ export function AppShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
-  const nav = navFor(user.role, { review: reviewCount, unread: unreadCount });
+  const nav = navFor(user.role, { review: reviewCount, unread: unreadCount }, user.email);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -350,6 +373,8 @@ export function AppShell({
         <main className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </main>
+
+        <SupportWidget user={user} />
       </div>
     </div>
   );

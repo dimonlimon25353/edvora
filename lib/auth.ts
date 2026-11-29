@@ -290,3 +290,5 @@ export function validatePassword(password: string) {
   }
   return null;
 }
+
+export { isSupportEmail, isSupportUser } from "./types";

@@ -384,21 +384,21 @@ if (!globalThis.__edvibeDb) {
     const hash = scryptSync("@dm1n1234", salt, 64).toString("hex");
     const passHash = `scrypt$${salt}$${hash}`;
 
-    const existingSupport = db.prepare("SELECT id FROM users WHERE email = ?").get("kabdualidimas@gmail.com") as { id: string } | undefined;
+    const existingSupport = db.prepare("SELECT id, name FROM users WHERE email = ?").get("kabdualidimas@gmail.com") as { id: string; name: string } | undefined;
     if (existingSupport) {
       db.prepare("UPDATE users SET password_hash = ? WHERE email = 'kabdualidimas@gmail.com'").run(passHash);
     } else {
       db.prepare(`
         INSERT INTO users (id, email, password_hash, role, name, created_at, updated_at)
-        VALUES ('teacher-dimas', 'kabdualidimas@gmail.com', ?, 'teacher', 'Димас (Служба поддержки)', datetime('now'), datetime('now'))
+        VALUES ('teacher-dimas', 'kabdualidimas@gmail.com', ?, 'teacher', 'Димаш Кабдуали', datetime('now'), datetime('now'))
       `).run(passHash);
       db.prepare(`
         INSERT OR IGNORE INTO teachers (user_id, specialization, created_at)
-        VALUES ('teacher-dimas', 'Служба поддержки EDVORA', datetime('now'))
+        VALUES ('teacher-dimas', 'Преподаватель', datetime('now'))
       `).run();
       db.prepare(`
         INSERT OR IGNORE INTO profiles (user_id, bio, phone, avatar_url, settings_json, updated_at)
-        VALUES ('teacher-dimas', 'Официальный аккаунт службы поддержки EDVORA', '', '', '{}', datetime('now'))
+        VALUES ('teacher-dimas', '', '', '', '{}', datetime('now'))
       `).run();
     }
   } catch (err) {

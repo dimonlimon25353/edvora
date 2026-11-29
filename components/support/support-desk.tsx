@@ -14,8 +14,14 @@ import {
   AlertCircle,
   Loader2,
   RefreshCw,
+  PlusCircle,
 } from "lucide-react";
-import { replySupportMessageAction, updateTicketStatusAction } from "@/lib/actions/support";
+import {
+  replySupportMessageAction,
+  updateTicketStatusAction,
+  getSupportTicketDetails,
+  createSampleTicketAction,
+} from "@/lib/actions/support";
 import type { SupportTicket, SupportMessage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -51,25 +57,60 @@ export function SupportDesk({
     return true;
   });
 
-  const handleSelectTicket = async (t: SupportTicket) => {
+  const handleSelectTicket = (t: SupportTicket) => {
     setActiveTicket(t);
-    // При переключении тикета перезагружаем его историю
-    window.location.href = `/teacher/support?ticketId=${t.id}`;
+    startTransition(async () => {
+      const details = await getSupportTicketDetails(t.id);
+      if (details.ticket) {
+        setActiveTicket(details.ticket);
+        setMessages(details.messages);
+      }
+    });
+    window.history.pushState(null, "", `/teacher/support?ticketId=${t.id}`);
+  };
+
+  const handleCreateSample = () => {
+    startTransition(async () => {
+      const res = await createSampleTicketAction();
+      if (res.success && res.ticketId) {
+        window.location.href = `/teacher/support?ticketId=${res.ticketId}`;
+      }
+    });
   };
 
   const handleSendReply = () => {
     if (!activeTicket || !replyText.trim() || isPending) return;
 
+    const currentMsg = replyText.trim();
+    const targetTicketId = activeTicket.id;
+    setReplyText("");
+
+    // Оптимистичное обновление UI сразу в чате
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: "temp-" + Date.now(),
+        ticket_id: targetTicketId,
+        sender_id: "me",
+        is_support: 1,
+        message: currentMsg,
+        created_at: new Date().toISOString(),
+      },
+    ]);
+
+    setTickets((prev) =>
+      prev.map((t) => (t.id === targetTicketId ? { ...t, status: "answered" } : t))
+    );
+    if (activeTicket.id === targetTicketId) {
+      setActiveTicket((prev) => (prev ? { ...prev, status: "answered" } : null));
+    }
+
     const fd = new FormData();
-    fd.append("ticket_id", activeTicket.id);
-    fd.append("message", replyText.trim());
+    fd.append("ticket_id", targetTicketId);
+    fd.append("message", currentMsg);
 
     startTransition(async () => {
-      const res = await replySupportMessageAction({}, fd);
-      if (res.success) {
-        setReplyText("");
-        window.location.reload();
-      }
+      await replySupportMessageAction({}, fd);
     });
   };
 
@@ -97,9 +138,21 @@ export function SupportDesk({
               <Headphones className="text-[#2f80ed]" size={20} />
               <h2 className="text-base font-bold text-[#1e253a]">Обращения</h2>
             </div>
-            <span className="rounded-full bg-[#eaf3ff] px-2.5 py-0.5 text-xs font-bold text-[#2f80ed]">
-              {tickets.filter((t) => t.status === "open").length} новых
-            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCreateSample}
+                disabled={isPending}
+                className="flex items-center gap-1 rounded-lg bg-[#eaf3ff] px-2 py-1 text-[11px] font-bold text-[#2f80ed] hover:bg-[#d8e9ff] transition"
+                title="Создать тестовое обращение ученика для проверки"
+              >
+                <PlusCircle size={13} />
+                <span>+ Тест</span>
+              </button>
+              <span className="rounded-full bg-[#eaf3ff] px-2.5 py-0.5 text-xs font-bold text-[#2f80ed]">
+                {tickets.filter((t) => t.status === "open").length} новых
+              </span>
+            </div>
           </div>
 
           {/* Поиск */}

@@ -123,7 +123,7 @@ export function SupportWidget({ user }: { user?: AppUser | null }) {
                 <h3 className="text-sm font-bold tracking-tight">Служба поддержки</h3>
                 <p className="flex items-center gap-1.5 text-[11px] text-blue-100">
                   <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                  Агент Димас на связи
+                  Поддержка онлайн
                 </p>
               </div>
             </div>
@@ -146,7 +146,7 @@ export function SupportWidget({ user }: { user?: AppUser | null }) {
                 ED
               </div>
               <div className="max-w-[80%] rounded-2xl rounded-tl-sm bg-white p-3 text-[13px] leading-5 text-[#2d3748] shadow-sm border border-[#e2e8f0]">
-                <p className="font-semibold text-[#2f80ed] text-[11px] mb-1">Димас (Служба поддержки)</p>
+                <p className="font-semibold text-[#2f80ed] text-[11px] mb-1">Служба поддержки EDVORA</p>
                 Здравствуйте, {user.name}! Чем мы можем вам помочь? Задайте вопрос по урокам, карточкам или работе платформы.
               </div>
             </div>
@@ -176,7 +176,7 @@ export function SupportWidget({ user }: { user?: AppUser | null }) {
                   >
                     {isSupport && (
                       <p className="font-semibold text-[#2f80ed] text-[11px] mb-1">
-                        Димас (Служба поддержки)
+                        Служба поддержки EDVORA
                       </p>
                     )}
                     <p className="whitespace-pre-wrap">{m.message}</p>

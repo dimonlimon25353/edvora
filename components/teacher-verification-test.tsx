@@ -329,7 +329,7 @@ export function TeacherVerificationTest({ initialState, userName }: Props) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-6">
         {/* Фиксированная верхняя панель с таймером */}
-        <div className="sticky top-2 z-30 mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur-md">
+        <div className="sticky top-[76px] z-20 mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-md backdrop-blur-md">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 font-black text-[14px]">
               {currentIndex + 1}/20

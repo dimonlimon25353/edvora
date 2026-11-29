@@ -98,11 +98,11 @@ function navFor(
 
     if (isSupportEmail(email)) {
       groups.push({
-        title: "Поддержка",
+        title: "Администрирование",
         items: [
           {
-            href: "/teacher/support",
-            label: "Служба поддержки",
+            href: "/admin/support",
+            label: "Панель поддержки",
             icon: Headphones,
             accent: true,
           },

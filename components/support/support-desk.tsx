@@ -64,7 +64,7 @@ export function SupportDesk({
         setMessages(details.messages);
       }
     });
-    window.history.pushState(null, "", `/teacher/support?ticketId=${t.id}`);
+    window.history.pushState(null, "", `/admin/support?ticketId=${t.id}`);
   };
 
   const handleSendReply = () => {

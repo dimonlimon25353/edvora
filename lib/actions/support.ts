@@ -151,7 +151,7 @@ export async function sendUserSupportMessageAction(
         type: "support_new_ticket",
         title: `Новое обращение от ${senderName}`,
         body: messageText.length > 90 ? messageText.slice(0, 90) + "..." : messageText,
-        link: `/teacher/support?ticketId=${ticketId}`,
+        link: `/admin/support?ticketId=${ticketId}`,
       });
     }
   });
@@ -180,15 +180,15 @@ export async function sendUserSupportMessageAction(
         <div style="background-color: #f8fafc; border-left: 4px solid #2f80ed; padding: 16px; border-radius: 8px; font-size: 14px; line-height: 1.6; color: #334155; margin-bottom: 24px;">
           ${messageText.replace(/\n/g, "<br/>")}
         </div>
-        <a href="https://edvora-two-iota.vercel.app/teacher/support?ticketId=${ticketId}" style="display: inline-block; background-color: #2f80ed; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 10px; font-weight: bold; font-size: 14px;">
+        <a href="https://edvora-two-iota.vercel.app/admin/support?ticketId=${ticketId}" style="display: inline-block; background-color: #2f80ed; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 10px; font-weight: bold; font-size: 14px;">
           Открыть обращение в панели поддержки →
         </a>
       </div>
     `,
-    text: `Новое обращение в поддержку EDVORA:\nОт: ${senderName} (${rawEmail})\nТема: ${subject}\n\nСообщение:\n${messageText}\n\nОтветить: https://edvora-two-iota.vercel.app/teacher/support?ticketId=${ticketId}`,
+    text: `Новое обращение в поддержку EDVORA:\nОт: ${senderName} (${rawEmail})\nТема: ${subject}\n\nСообщение:\n${messageText}\n\nОтветить: https://edvora-two-iota.vercel.app/admin/support?ticketId=${ticketId}`,
   }).catch((err) => console.error("[Support] Admin email send error:", err));
 
-  revalidatePath("/teacher/support");
+  revalidatePath("/admin/support");
   return { success: "Ваше сообщение отправлено в службу поддержки", ticketId };
 }
 
@@ -324,7 +324,7 @@ export async function replySupportMessageAction(
     }).catch((err) => console.error("[Support] Email notify error:", err));
   }
 
-  revalidatePath("/teacher/support");
+  revalidatePath("/admin/support");
   return { success: "Ответ успешно отправлен", ticketId };
 }
 
@@ -352,6 +352,6 @@ export async function updateTicketStatusAction(
     [status, nowIso(), ticketId]
   );
 
-  revalidatePath("/teacher/support");
+  revalidatePath("/admin/support");
   return { success: `Статус изменён на: ${status}`, ticketId };
 }

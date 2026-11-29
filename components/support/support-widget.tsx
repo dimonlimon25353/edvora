@@ -30,7 +30,7 @@ export function SupportWidget({ user }: { user?: AppUser | null }) {
   // Не показываем виджет на самой странице панели поддержки
   const [isSupportPage, setIsSupportPage] = useState(false);
   useEffect(() => {
-    if (typeof window !== "undefined" && window.location.pathname.startsWith("/teacher/support")) {
+    if (typeof window !== "undefined" && (window.location.pathname.startsWith("/admin/support") || window.location.pathname.startsWith("/teacher/support"))) {
       setIsSupportPage(true);
     }
   }, []);

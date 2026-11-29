@@ -291,10 +291,16 @@ export async function requestPasswordResetAction(
     text: mailContent.text,
   });
 
-  const resetLink = `/reset-password?email=${encodeURIComponent(email)}&code=${code}&sig=${sig}&exp=${encodeURIComponent(expiresAt)}`;
+  if (!sendResult.success) {
+    return {
+      error: `Не удалось отправить письмо на почту ${email}: ${sendResult.error || "ошибка почтовой службы"}. Попробуйте ещё раз через минуту.`,
+    };
+  }
+
+  const resetLink = `/reset-password?email=${encodeURIComponent(email)}&sig=${sig}&exp=${encodeURIComponent(expiresAt)}`;
 
   return {
-    success: `Код подтверждения: ${code}. ${sendResult.success ? `Письмо отправлено на ${email} (проверьте «Входящие» и «Спам»).` : `(Email шлюз: ${sendResult.error || "ожидание настройки"})`}`,
+    success: `Проверочный код успешно отправлен на ${email}. Проверьте папку «Входящие» (или «Спам») в вашей почте.`,
     resetEmail: email,
     resetLink,
   };

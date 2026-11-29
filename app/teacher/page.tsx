@@ -12,6 +12,8 @@ import {
   FolderOpen,
   Layers3,
   Plus,
+  ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Users,
   UsersRound,
@@ -19,6 +21,7 @@ import {
 import { requireTeacher } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { getTeacherCardStats } from "@/lib/queries";
+import { getTeacherVerification } from "@/lib/teacher-verification";
 import { formatDate, formatDateTime, percent, plural } from "@/lib/utils";
 import { StatCard } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -32,6 +35,7 @@ export const metadata = { title: "Главная" };
 export default async function TeacherDashboard() {
   const user = await requireTeacher();
   const stats = getTeacherCardStats(user.id);
+  const verification = getTeacherVerification(user.id);
 
   const recentCards = all<{
     id: string;
@@ -90,14 +94,59 @@ export default async function TeacherDashboard() {
 
   return (
     <div className="space-y-6">
+      {verification.status !== "passed" && (
+        verification.isOnCooldown ? (
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[22px] border border-amber-200 bg-amber-50/90 p-5 text-amber-950 shadow-sm">
+            <div className="flex items-center gap-3.5">
+              <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-amber-100 text-amber-800">
+                <Clock size={22} />
+              </div>
+              <div>
+                <h3 className="font-bold text-[15px]">Подтверждение квалификации на паузе (кулдаун)</h3>
+                <p className="text-[13px] text-amber-800/90">
+                  Предыдущая попытка теста Native C2 не была завершена успешно. Повторная попытка откроется через {verification.cooldownRemainingFormatted}.
+                </p>
+              </div>
+            </div>
+            <Link href="/teacher/verification" className="btn btn-sm bg-amber-900 text-white hover:bg-amber-950">
+              Подробнее
+            </Link>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[22px] border border-blue-200 bg-blue-50/90 p-5 text-blue-950 shadow-sm">
+            <div className="flex items-center gap-3.5">
+              <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-blue-100 text-[#2f80ed]">
+                <ShieldAlert size={22} />
+              </div>
+              <div>
+                <h3 className="font-bold text-[15px]">Пройдите верификацию преподавателя (20 вопросов, 10 минут)</h3>
+                <p className="text-[13px] text-blue-800/90">
+                  Для подтверждения статуса учителя необходимо пройти тест на знание языка на уровне носителя (Native C2).
+                </p>
+              </div>
+            </div>
+            <Link href="/teacher/verification" className="btn btn-sm bg-[#2f80ed] text-white hover:bg-[#256ecf]">
+              Пройти тест (10 мин) <ArrowRight size={14} />
+            </Link>
+          </div>
+        )
+      )}
+
       <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#2f80ed] via-[#2b7be7] to-[#1f63c9] p-6 text-white sm:p-7">
         <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-white/10 blur-xl" />
         <div className="pointer-events-none absolute bottom-[-60px] left-1/3 h-44 w-44 rounded-full bg-[#7fc4ff]/20 blur-2xl" />
         <div className="relative flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/65">
-              {date}
-            </p>
+            <div className="flex items-center gap-2">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/65">
+                {date}
+              </p>
+              {verification.status === "passed" && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[10.5px] font-bold text-white backdrop-blur-sm">
+                  <ShieldCheck size={12} /> Native C2
+                </span>
+              )}
+            </div>
             <h1 className="mt-1.5 text-[28px] font-extrabold tracking-[-0.04em] sm:text-[32px]">
               Здравствуйте, {user.name.split(" ")[0]}!
             </h1>

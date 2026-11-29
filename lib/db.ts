@@ -349,6 +349,21 @@ CREATE TABLE IF NOT EXISTS support_messages (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS teacher_verifications (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'passed', 'failed')),
+  score INTEGER NOT NULL DEFAULT 0,
+  total_questions INTEGER NOT NULL DEFAULT 20,
+  test_started_at TEXT,
+  passed_at TEXT,
+  last_attempt_at TEXT,
+  cooldown_until TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_teacher_verifications_status ON teacher_verifications(status);
+
 CREATE INDEX IF NOT EXISTS idx_teacher_students_teacher ON teacher_students(teacher_id);
 CREATE INDEX IF NOT EXISTS idx_group_members_student ON group_members(student_id);
 CREATE INDEX IF NOT EXISTS idx_cards_teacher ON cards(teacher_id, type);
@@ -400,6 +415,16 @@ if (!globalThis.__edvibeDb) {
         INSERT OR IGNORE INTO profiles (user_id, bio, phone, avatar_url, settings_json, updated_at)
         VALUES ('teacher-dimas', '', '', '', '{}', datetime('now'))
       `).run();
+    }
+
+    // Автоматическая верификация для Димаша и существующих учителей платформы
+    const adminTeachers = db.prepare("SELECT id FROM users WHERE email IN ('kabdualidimas@gmail.com', 'kabdualidima@gmail.com')").all() as { id: string }[];
+    for (const t of adminTeachers) {
+      db.prepare(`
+        INSERT INTO teacher_verifications (user_id, status, score, total_questions, passed_at, created_at, updated_at)
+        VALUES (?, 'passed', 20, 20, datetime('now'), datetime('now'), datetime('now'))
+        ON CONFLICT(user_id) DO UPDATE SET status = 'passed', score = 20, passed_at = COALESCE(passed_at, datetime('now'))
+      `).run(t.id);
     }
   } catch (err) {
     console.error("[DB] Failed to ensure support user:", err);

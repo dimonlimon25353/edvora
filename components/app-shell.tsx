@@ -22,6 +22,7 @@ import {
   Menu,
   Plus,
   Settings,
+  ShieldCheck,
   Sparkles,
   User,
   Users,
@@ -91,6 +92,7 @@ function navFor(
         items: [
           { href: "/teacher/statistics", label: "Статистика", icon: BarChart3 },
           { href: "/teacher/schedule", label: "Расписание", icon: CalendarDays },
+          { href: "/teacher/verification", label: "Верификация (C2)", icon: ShieldCheck },
           { href: "/teacher/settings", label: "Настройки", icon: Settings },
         ],
       },

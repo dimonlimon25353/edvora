@@ -17,6 +17,7 @@ import {
 import { requireTeacher } from "@/lib/auth";
 import { all, get } from "@/lib/db";
 import { getTeacherCardStats, getTeacherGroups } from "@/lib/queries";
+import { getTeacherVerification } from "@/lib/teacher-verification";
 import { formatDate, plural } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { ProfileForm, PasswordForm } from "@/components/profile-forms";
@@ -29,6 +30,7 @@ export default async function TeacherSettingsPage() {
   const user = await requireTeacher();
   const stats = getTeacherCardStats(user.id);
   const groups = getTeacherGroups(user.id).slice(0, 4);
+  const verification = getTeacherVerification(user.id);
 
   const teacher = get<{ specialization: string }>(
     "SELECT COALESCE(specialization, '') AS specialization FROM teachers WHERE user_id = ?",
@@ -75,9 +77,23 @@ export default async function TeacherSettingsPage() {
             <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-white/60">
               Кабинет учителя
             </p>
-            <h1 className="mt-1 text-[27px] font-extrabold tracking-[-0.045em] sm:text-[32px]">
-              {user.name}
-            </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="mt-1 text-[27px] font-extrabold tracking-[-0.045em] sm:text-[32px]">
+                {user.name}
+              </h1>
+              {verification.status === "passed" ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/25 px-2.5 py-0.5 text-[11px] font-bold text-emerald-100 ring-1 ring-emerald-400/40">
+                  <ShieldCheck size={13} /> Native C2 Verified
+                </span>
+              ) : (
+                <Link
+                  href="/teacher/verification"
+                  className="inline-flex items-center gap-1 rounded-full bg-amber-400/25 px-2.5 py-0.5 text-[11px] font-bold text-amber-100 ring-1 ring-amber-400/40 hover:bg-amber-400/35"
+                >
+                  <ShieldCheck size={13} /> Проверка квалификации
+                </Link>
+              )}
+            </div>
             <p className="mt-1 text-[12px] text-white/70">
               {teacher.specialization || "Преподаватель английского языка"}
             </p>
@@ -158,6 +174,86 @@ export default async function TeacherSettingsPage() {
 
       <div className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
         <div className="space-y-4">
+          <div className="card p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className={`grid h-9 w-9 place-items-center rounded-xl ${
+                  verification.status === "passed"
+                    ? "bg-emerald-50 text-emerald-600"
+                    : verification.isOnCooldown
+                    ? "bg-amber-50 text-amber-700"
+                    : "bg-[#eaf3ff] text-[#2f80ed]"
+                }`}>
+                  <ShieldCheck size={18} />
+                </span>
+                <div>
+                  <h2 className="text-[15px] font-bold text-[#29324a]">
+                    Квалификация преподавателя
+                  </h2>
+                  <p className="text-[11px] text-[#929cb0]">
+                    Подтверждение уровня владения английским языком
+                  </p>
+                </div>
+              </div>
+
+              {verification.status === "passed" ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+                  <CheckCircle2 size={13} /> Сдано (Native C2)
+                </span>
+              ) : verification.isOnCooldown ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">
+                  Кулдаун 7 дней
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700">
+                  Требуется проверка
+                </span>
+              )}
+            </div>
+
+            <div className="mt-4 rounded-2xl border border-slate-100 bg-slate-50/70 p-4 text-[13px] text-slate-600">
+              {verification.status === "passed" ? (
+                <p>
+                  Ваш уровень подтверждён на высшем уровне <strong>Native (C2)</strong>. Результат теста: <strong>{verification.score} из 20</strong> баллов. Вам доступны все возможности создания карточек и проведения уроков.
+                </p>
+              ) : verification.isOnCooldown ? (
+                <div>
+                  <p className="text-amber-900">
+                    Предыдущая попытка теста не набрала проходной балл (16 из 20).
+                  </p>
+                  <p className="mt-1 font-semibold text-slate-800">
+                    Повторное прохождение откроется через: <span className="text-amber-700">{verification.cooldownRemainingFormatted}</span>.
+                  </p>
+                </div>
+              ) : (
+                <p>
+                  Для подтверждения статуса учителя необходимо пройти <strong>тест из 20 вопросов за 10 минут</strong>. Проходной балл: 16 из 20 (80%).
+                </p>
+              )}
+            </div>
+
+            {verification.status !== "passed" && !verification.isOnCooldown && (
+              <div className="mt-4 flex justify-end">
+                <Link
+                  href="/teacher/verification"
+                  className="btn btn-sm btn-primary"
+                >
+                  Пройти тестирование (10 мин)
+                </Link>
+              </div>
+            )}
+            {verification.isOnCooldown && (
+              <div className="mt-4 flex justify-end">
+                <Link
+                  href="/teacher/verification"
+                  className="btn btn-sm border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                >
+                  Подробнее о кулдауне
+                </Link>
+              </div>
+            )}
+          </div>
+
           <div id="edit" className="card scroll-mt-24 p-5 sm:p-6">
             <div className="flex items-center gap-2.5">
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#eaf3ff] text-[#2f80ed]">

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
-import { get, all, run, transaction } from "@/lib/db";
+import { get, all, run, transaction, type SqlValue } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { isSupportEmail } from "@/lib/types";
 import { notify } from "@/lib/queries";
@@ -205,14 +205,16 @@ export async function getAllSupportTicketsForAdmin(filter: "all" | "open" | "ans
       FROM support_tickets t
       JOIN users u ON u.id = t.user_id
   `;
+  const params: SqlValue[] = [];
 
   if (filter !== "all") {
-    query += ` WHERE t.status = '${filter}'`;
+    query += ` WHERE t.status = ?`;
+    params.push(filter);
   }
 
   query += ` ORDER BY t.last_message_at DESC`;
 
-  return all<SupportTicket>(query);
+  return all<SupportTicket>(query, params);
 }
 
 /**

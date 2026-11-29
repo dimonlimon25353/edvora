@@ -119,6 +119,10 @@ export async function registerAction(
           userId,
           createdAt,
         ]);
+        run(
+          "INSERT OR IGNORE INTO teacher_verifications (user_id, status, score, total_questions, created_at, updated_at) VALUES (?, 'pending', 0, 20, ?, ?)",
+          [userId, createdAt, createdAt]
+        );
       } else {
         run("INSERT INTO students (user_id, level, created_at) VALUES (?, 'A1', ?)", [
           userId,
@@ -151,7 +155,7 @@ export async function registerAction(
 
   await createSession(userId);
   redirect(
-    role === "teacher" ? "/teacher" : invite ? "/student?invited=1" : "/student",
+    role === "teacher" ? "/teacher/verification" : invite ? "/student?invited=1" : "/student",
   );
 }
 

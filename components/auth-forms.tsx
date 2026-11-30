@@ -36,8 +36,8 @@ function PasswordInput({
   return (
     <div className="relative">
       <LockKeyhole
-        size={17}
-        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a2abbd]"
+        size={16}
+        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8d867b]"
       />
       <input
         name={name}
@@ -46,12 +46,12 @@ function PasswordInput({
         minLength={8}
         placeholder={placeholder}
         autoComplete={autoComplete}
-        className="input h-[46px] pl-10 pr-11"
+        className="input h-[46px] !pl-10 !pr-11"
       />
       <button
         type="button"
         onClick={() => setShow((value) => !value)}
-        className="absolute right-2.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-[#9aa4b8] transition hover:bg-[#f2f6fc] hover:text-[#5d6982]"
+        className="absolute right-2.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-[#8d867b] transition hover:bg-[#f2ede4] hover:text-[#1a1917]"
         aria-label={show ? "Скрыть пароль" : "Показать пароль"}
       >
         {show ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -80,14 +80,14 @@ export function LoginForm({
   const [state, action, pending] = useActionState<AuthState, FormData>(loginAction, {});
   return (
     <div>
-      <h1 className="text-[30px] font-extrabold tracking-[-0.04em] text-[#1e253a]">
-        С возвращением!
+      <h1 className="font-serif text-[30px] font-semibold tracking-[-0.02em] text-[#1a1917]">
+        Вход в кабинет
       </h1>
-      <p className="mt-2 text-[13.5px] leading-6 text-[#818ba3]">
-        Войдите в аккаунт, чтобы продолжить обучение.
+      <p className="mt-1.5 text-[13.5px] leading-6 text-[#6e685f]">
+        Введите данные аккаунта, чтобы продолжить обучение или преподавание.
       </p>
 
-      <form action={action} className="mt-7 space-y-4">
+      <form action={action} className="mt-6 space-y-4">
         {next ? <input type="hidden" name="next" value={next} /> : null}
         {resetSuccess ? (
           <div className="form-success">Пароль изменён. Войдите с новым паролем.</div>
@@ -96,7 +96,7 @@ export function LoginForm({
         <div>
           <label className="label" htmlFor="login-email">Email</label>
           <div className="relative">
-            <Mail size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a2abbd]" />
+            <Mail size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8d867b]" />
             <input
               id="login-email"
               name="email"
@@ -104,14 +104,14 @@ export function LoginForm({
               required
               autoComplete="email"
               placeholder="you@example.com"
-              className="input h-[46px] pl-10"
+              className="input h-[46px] !pl-10"
             />
           </div>
         </div>
         <div>
           <div className="mb-1.5 flex items-center justify-between">
             <label className="label mb-0" htmlFor="login-password">Пароль</label>
-            <Link href="/forgot-password" className="text-[11.5px] font-semibold text-[#2f80ed] hover:underline">
+            <Link href="/forgot-password" className="text-[12px] font-semibold text-[#1b4332] hover:underline">
               Забыли пароль?
             </Link>
           </div>
@@ -131,14 +131,14 @@ export function LoginForm({
       </form>
 
       <div className="my-6 flex items-center gap-3">
-        <div className="h-px flex-1 bg-[#edf1f8]" />
-        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#aeb6c6]">или</span>
-        <div className="h-px flex-1 bg-[#edf1f8]" />
+        <div className="h-px flex-1 bg-[#e5dfd3]" />
+        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9b9488]">или</span>
+        <div className="h-px flex-1 bg-[#e5dfd3]" />
       </div>
 
-      <p className="text-center text-[13px] text-[#818ba3]">
+      <p className="text-center text-[13.5px] text-[#6e685f]">
         Нет аккаунта?{" "}
-        <Link href="/register" className="font-bold text-[#2f80ed] hover:underline">
+        <Link href="/register" className="font-bold text-[#1b4332] hover:underline">
           Зарегистрироваться
         </Link>
       </p>
@@ -152,11 +152,11 @@ export function RegisterForm({ initialRole = "student" }: { initialRole?: "teach
 
   return (
     <div>
-      <h1 className="text-[30px] font-extrabold tracking-[-0.04em] text-[#1e253a]">
+      <h1 className="font-serif text-[30px] font-semibold tracking-[-0.02em] text-[#1a1917]">
         Создать аккаунт
       </h1>
-      <p className="mt-2 text-[13.5px] leading-6 text-[#818ba3]">
-        Выберите роль и начните работу в EDVORA.
+      <p className="mt-1.5 text-[13.5px] leading-6 text-[#6e685f]">
+        Выберите роль и начните работу в Edvora.
       </p>
 
       <form action={action} className="mt-6 space-y-4">
@@ -169,36 +169,36 @@ export function RegisterForm({ initialRole = "student" }: { initialRole?: "teach
               type="button"
               onClick={() => setRole("student")}
               className={cn(
-                "flex items-start gap-2.5 rounded-[14px] border p-3 text-left transition",
+                "flex items-start gap-2.5 rounded-xl border p-3 text-left transition",
                 role === "student"
-                  ? "border-[#9bc9ff] bg-[#f2f8ff] shadow-[0_0_0_3px_rgba(47,128,237,0.07)]"
-                  : "border-[#e8edf6] bg-white hover:border-[#cfdcf0]",
+                  ? "border-[#1b4332] bg-[#e9f2ed] ring-1 ring-[#1b4332]"
+                  : "border-[#e5dfd3] bg-[#faf7f2]/50 hover:border-[#cfc6b5]",
               )}
             >
-              <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg", role === "student" ? "bg-[#2f80ed] text-white" : "bg-[#f0f4fb] text-[#7c879f]")}>
+              <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg", role === "student" ? "bg-[#1b4332] text-white" : "bg-[#f2ede4] text-[#6e685f]")}>
                 <GraduationCap size={17} />
               </span>
               <span>
-                <span className="block text-[12.5px] font-bold text-[#29324a]">Ученик</span>
-                <span className="mt-0.5 block text-[10.5px] leading-4 text-[#929cb0]">Уроки и задания</span>
+                <span className="block text-[13px] font-bold text-[#1a1917]">Ученик</span>
+                <span className="mt-0.5 block text-[11px] leading-4 text-[#6e685f]">Уроки и задания</span>
               </span>
             </button>
             <button
               type="button"
               onClick={() => setRole("teacher")}
               className={cn(
-                "flex items-start gap-2.5 rounded-[14px] border p-3 text-left transition",
+                "flex items-start gap-2.5 rounded-xl border p-3 text-left transition",
                 role === "teacher"
-                  ? "border-[#9bc9ff] bg-[#f2f8ff] shadow-[0_0_0_3px_rgba(47,128,237,0.07)]"
-                  : "border-[#e8edf6] bg-white hover:border-[#cfdcf0]",
+                  ? "border-[#1b4332] bg-[#e9f2ed] ring-1 ring-[#1b4332]"
+                  : "border-[#e5dfd3] bg-[#faf7f2]/50 hover:border-[#cfc6b5]",
               )}
             >
-              <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg", role === "teacher" ? "bg-[#2f80ed] text-white" : "bg-[#f0f4fb] text-[#7c879f]")}>
+              <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg", role === "teacher" ? "bg-[#1b4332] text-white" : "bg-[#f2ede4] text-[#6e685f]")}>
                 <Users size={17} />
               </span>
               <span>
-                <span className="block text-[12.5px] font-bold text-[#29324a]">Учитель</span>
-                <span className="mt-0.5 block text-[10.5px] leading-4 text-[#929cb0]">Карточки и ученики</span>
+                <span className="block text-[13px] font-bold text-[#1a1917]">Учитель</span>
+                <span className="mt-0.5 block text-[11px] leading-4 text-[#6e685f]">Карточки и классы</span>
               </span>
             </button>
           </div>
@@ -207,7 +207,7 @@ export function RegisterForm({ initialRole = "student" }: { initialRole?: "teach
         <div>
           <label className="label" htmlFor="reg-name">Имя и фамилия</label>
           <div className="relative">
-            <User size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a2abbd]" />
+            <User size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8d867b]" />
             <input
               id="reg-name"
               name="name"
@@ -215,14 +215,14 @@ export function RegisterForm({ initialRole = "student" }: { initialRole?: "teach
               minLength={2}
               autoComplete="name"
               placeholder="Анна Смирнова"
-              className="input h-[46px] pl-10"
+              className="input h-[46px] !pl-10"
             />
           </div>
         </div>
         <div>
           <label className="label" htmlFor="reg-email">Email</label>
           <div className="relative">
-            <Mail size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a2abbd]" />
+            <Mail size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8d867b]" />
             <input
               id="reg-email"
               name="email"
@@ -230,7 +230,7 @@ export function RegisterForm({ initialRole = "student" }: { initialRole?: "teach
               required
               autoComplete="email"
               placeholder="you@example.com"
-              className="input h-[46px] pl-10"
+              className="input h-[46px] !pl-10"
             />
           </div>
         </div>
@@ -244,9 +244,8 @@ export function RegisterForm({ initialRole = "student" }: { initialRole?: "teach
             <PasswordInput name="repeat" placeholder="Повторите пароль" autoComplete="new-password" />
           </div>
         </div>
-        <p className="text-[11px] leading-5 text-[#9aa4b8]">
-          Пароль должен содержать не менее 8 символов, буквы и цифры. Пароли хранятся
-          в виде безопасного хеша.
+        <p className="text-[11.5px] leading-5 text-[#7a7369]">
+          Пароль должен содержать не менее 8 символов, буквы и цифры.
         </p>
         <button type="submit" disabled={pending} className="btn btn-primary btn-lg w-full">
           {pending ? (
@@ -261,12 +260,12 @@ export function RegisterForm({ initialRole = "student" }: { initialRole?: "teach
         </button>
       </form>
 
-      <p className="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-[#9aa4b8]">
-        <ShieldCheck size={13} /> Безопасная авторизация и защита данных
+      <p className="mt-5 flex items-center justify-center gap-1.5 text-[11.5px] text-[#7a7369]">
+        <ShieldCheck size={13} className="text-[#1b6b46]" /> Безопасная авторизация и защита данных
       </p>
-      <p className="mt-5 text-center text-[13px] text-[#818ba3]">
+      <p className="mt-4 text-center text-[13.5px] text-[#6e685f]">
         Уже есть аккаунт?{" "}
-        <Link href="/login" className="font-bold text-[#2f80ed] hover:underline">
+        <Link href="/login" className="font-bold text-[#1b4332] hover:underline">
           Войти
         </Link>
       </p>
@@ -281,13 +280,13 @@ export function ForgotPasswordForm() {
   );
   return (
     <div>
-      <div className="mb-5 grid h-12 w-12 place-items-center rounded-2xl bg-[#eaf3ff] text-[#2f80ed]">
-        <Mail size={23} />
+      <div className="mb-5 grid h-11 w-11 place-items-center rounded-xl bg-[#e9f2ed] text-[#1b4332]">
+        <Mail size={21} />
       </div>
-      <h1 className="text-[28px] font-extrabold tracking-[-0.04em] text-[#1e253a]">
+      <h1 className="font-serif text-[28px] font-semibold tracking-[-0.02em] text-[#1a1917]">
         Восстановление пароля
       </h1>
-      <p className="mt-2 text-[13.5px] leading-6 text-[#818ba3]">
+      <p className="mt-2 text-[13.5px] leading-6 text-[#6e685f]">
         Укажите ваш email — мы отправим 6-значный проверочный код для смены пароля.
       </p>
       <form action={action} className="mt-6 space-y-4">
@@ -301,14 +300,14 @@ export function ForgotPasswordForm() {
         <div>
           <label className="label" htmlFor="forgot-email">Email аккаунта</label>
           <div className="relative">
-            <Mail size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a2abbd]" />
+            <Mail size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8d867b]" />
             <input
               id="forgot-email"
               name="email"
               type="email"
               required
               placeholder="you@example.com"
-              className="input h-[46px] pl-10"
+              className="input h-[46px] !pl-10"
             />
           </div>
         </div>
@@ -316,8 +315,8 @@ export function ForgotPasswordForm() {
           {pending ? <Loader2 size={17} className="animate-spin" /> : "Отправить проверочный код"}
         </button>
       </form>
-      <p className="mt-5 text-center text-[13px] text-[#818ba3]">
-        <Link href="/login" className="font-bold text-[#2f80ed] hover:underline">
+      <p className="mt-5 text-center text-[13.5px] text-[#6e685f]">
+        <Link href="/login" className="font-bold text-[#1b4332] hover:underline">
           Вернуться ко входу
         </Link>
       </p>
@@ -344,13 +343,13 @@ export function ResetPasswordForm({
   );
   return (
     <div>
-      <div className="mb-5 grid h-12 w-12 place-items-center rounded-2xl bg-[#eaf3ff] text-[#2f80ed]">
-        <LockKeyhole size={23} />
+      <div className="mb-5 grid h-11 w-11 place-items-center rounded-xl bg-[#e9f2ed] text-[#1b4332]">
+        <LockKeyhole size={21} />
       </div>
-      <h1 className="text-[28px] font-extrabold tracking-[-0.04em] text-[#1e253a]">
+      <h1 className="font-serif text-[28px] font-semibold tracking-[-0.02em] text-[#1a1917]">
         Новый пароль
       </h1>
-      <p className="mt-2 text-[13.5px] leading-6 text-[#818ba3]">
+      <p className="mt-2 text-[13.5px] leading-6 text-[#6e685f]">
         Введите код подтверждения из письма и задайте новый пароль.
       </p>
       <form action={action} className="mt-6 space-y-4">
@@ -368,7 +367,7 @@ export function ResetPasswordForm({
             <div>
               <label className="label" htmlFor="reset-email">Ваш Email</label>
               <div className="relative">
-                <Mail size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a2abbd]" />
+                <Mail size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8d867b]" />
                 <input
                   id="reset-email"
                   name="email"
@@ -376,7 +375,7 @@ export function ResetPasswordForm({
                   required
                   defaultValue={initialEmail}
                   placeholder="you@example.com"
-                  className="input h-[46px] pl-10"
+                  className="input h-[46px] !pl-10"
                 />
               </div>
             </div>
@@ -384,7 +383,7 @@ export function ResetPasswordForm({
             <div>
               <div className="flex items-center justify-between">
                 <label className="label" htmlFor="reset-code">6-значный код из письма</label>
-                <span className="text-[11px] text-[#818ba3]">действует 15 мин</span>
+                <span className="text-[11px] text-[#6e685f]">действует 15 мин</span>
               </div>
               <input
                 id="reset-code"
@@ -415,11 +414,11 @@ export function ResetPasswordForm({
         )}
       </form>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-[#818ba3]">
-        <Link href="/forgot-password" className="hover:text-[#2f80ed] hover:underline">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-[#6e685f]">
+        <Link href="/forgot-password" className="hover:text-[#1b4332] hover:underline">
           Отправить код повторно
         </Link>
-        <Link href="/login" className="font-bold text-[#2f80ed] hover:underline">
+        <Link href="/login" className="font-bold text-[#1b4332] hover:underline">
           Вернуться ко входу
         </Link>
       </div>

@@ -31,36 +31,32 @@ export default async function HomePage() {
       <PublicHeader user={user} />
 
       <main>
-        <section className="relative overflow-hidden bg-gradient-to-b from-[#f4f9ff] via-[#fbfdff] to-white">
-          <div className="pointer-events-none absolute left-1/2 top-[-180px] h-[420px] w-[760px] -translate-x-1/2 rounded-full bg-[#dceeff] blur-[90px]" />
-          <div className="pointer-events-none absolute right-[-80px] top-[180px] h-[260px] w-[260px] rounded-full bg-[#e9e4ff] blur-[80px]" />
-          <div className="relative mx-auto grid w-full max-w-[1240px] items-center gap-12 px-4 pb-20 pt-14 sm:px-6 lg:grid-cols-[1fr_0.95fr] lg:pb-24 lg:pt-20">
-            <div className="animate-fade-up">
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#d6e8fd] bg-white/80 px-3.5 py-1.5 text-[11.5px] font-bold text-[#2f80ed] shadow-sm backdrop-blur">
-                <Sparkles size={13} /> Платформа для учителей и учеников
-              </span>
-              <h1 className="mt-6 max-w-[620px] text-[42px] font-extrabold leading-[1.08] tracking-[-0.055em] text-[#18203a] sm:text-[52px] lg:text-[58px]">
-                Английский
-                <span className="block bg-gradient-to-r from-[#2f80ed] to-[#66b6ff] bg-clip-text text-transparent">
-                  без хаоса и таблиц
-                </span>
-              </h1>
-              <p className="mt-5 max-w-[520px] text-[15px] leading-7 text-[#6f7b94]">
-                Создавайте карточки уроков, домашние задания и тесты, назначайте их
-                ученикам и следите за прогрессом — всё в одном удобном пространстве.
+        <section className="relative border-b border-slate-200/80 bg-white">
+          <div className="bg-subtle-grid pointer-events-none absolute inset-0 opacity-50 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
+          <div className="relative mx-auto grid w-full max-w-[1200px] items-center gap-12 px-4 pb-16 pt-12 sm:px-6 lg:grid-cols-[1fr_0.98fr] lg:pb-20 lg:pt-16">
+            <div>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-blue-600">
+                Образовательная платформа для преподавания английского
               </p>
-              <div className="mt-7 flex flex-wrap gap-2.5">
+              <h1 className="mt-4 max-w-[580px] text-[38px] font-extrabold leading-[1.08] tracking-[-0.035em] text-slate-900 sm:text-[48px] lg:text-[54px]">
+                Английский{" "}
+                <span className="text-blue-600">без хаоса и таблиц</span>
+              </h1>
+              <p className="mt-5 max-w-[500px] text-[15.5px] leading-7 text-slate-600">
+                Создавайте интерактивные карточки уроков, домашние задания и тесты, назначайте их ученикам и отслеживайте прогресс в одном рабочем пространстве.
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
                 <Link href={user ? (user.role === "teacher" ? "/teacher" : "/student") : "/register"} className="btn btn-primary btn-lg">
-                  {user ? "Открыть кабинет" : "Начать бесплатно"} <ArrowRight size={17} />
+                  {user ? "Открыть кабинет" : "Начать работу"} <ArrowRight size={16} />
                 </Link>
                 <Link href="#how" className="btn btn-secondary btn-lg">
-                  <Play size={15} /> Как это работает
+                  <Play size={14} /> Как это работает
                 </Link>
               </div>
-              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-[11.5px] font-semibold text-[#8b96ac]">
-                <span className="inline-flex items-center gap-1.5"><CheckCircle2 size={14} className="text-[#22b07d]" /> Без установки</span>
-                <span className="inline-flex items-center gap-1.5"><CheckCircle2 size={14} className="text-[#22b07d]" /> Данные сохраняются</span>
-                <span className="inline-flex items-center gap-1.5"><CheckCircle2 size={14} className="text-[#22b07d]" /> Адаптивно</span>
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[12.5px] font-medium text-slate-500">
+                <span className="inline-flex items-center gap-1.5"><CheckCircle2 size={14} className="text-emerald-600" /> Работает в браузере</span>
+                <span className="inline-flex items-center gap-1.5"><CheckCircle2 size={14} className="text-emerald-600" /> Автосохранение ответов</span>
+                <span className="inline-flex items-center gap-1.5"><CheckCircle2 size={14} className="text-emerald-600" /> Разделение ролей</span>
               </div>
             </div>
 
@@ -149,18 +145,20 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="mx-auto grid w-full max-w-[1000px] grid-cols-2 gap-3 px-4 pb-14 sm:grid-cols-4 sm:px-6">
-            {[
-              ["6", "уровней CEFR"],
-              ["23", "типа заданий"],
-              ["100%", "контроль доступа"],
-              ["∞", "возможностей"],
-            ].map(([value, label]) => (
-              <div key={label} className="rounded-2xl border border-[#e9eef7] bg-white/75 px-4 py-3.5 text-center backdrop-blur">
-                <p className="text-[21px] font-extrabold tracking-[-0.04em] text-[#2f80ed]">{value}</p>
-                <p className="mt-0.5 text-[10.5px] font-semibold text-[#8b96ac]">{label}</p>
-              </div>
-            ))}
+          <div className="relative mx-auto w-full max-w-[1200px] px-4 pb-12 sm:px-6">
+            <div className="grid grid-cols-2 divide-x divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white sm:grid-cols-4 sm:divide-y-0">
+              {[
+                ["6", "уровней CEFR"],
+                ["23", "типа заданий"],
+                ["100%", "контроль доступа"],
+                ["0 ₽", "быстрый старт"],
+              ].map(([value, label]) => (
+                <div key={label} className="px-5 py-4 text-center">
+                  <p className="font-mono text-[22px] font-bold tracking-tight text-slate-900">{value}</p>
+                  <p className="mt-0.5 text-[11.5px] font-medium text-slate-500">{label}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -265,24 +263,25 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <section className="mx-auto w-full max-w-[1240px] px-4 pb-20 sm:px-6">
-          <div className="overflow-hidden rounded-[30px] bg-gradient-to-br from-[#2f80ed] to-[#1e5fc4] px-6 py-12 text-center text-white sm:px-12 sm:py-16">
-            <div className="mx-auto max-w-[620px]">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-[11px] font-semibold backdrop-blur">
-                <Sparkles size={13} /> Начните прямо сейчас
-              </span>
-              <h2 className="mt-5 text-[32px] font-extrabold leading-tight tracking-[-0.045em] sm:text-[42px]">
-                Соберите свой первый урок за пару минут
-              </h2>
-              <p className="mt-3 text-[13.5px] leading-7 text-white/75">
-                Зарегистрируйтесь как учитель или ученик. Никаких фиктивных карточек —
-                вы создаёте только то, что нужно вам.
-              </p>
-              <div className="mt-7 flex flex-wrap justify-center gap-2.5">
-                <Link href={user ? "/app" : "/register?role=teacher"} className="btn btn-lg bg-white text-[#246bce] shadow-lg hover:bg-[#f7fbff]">
+        <section className="mx-auto w-full max-w-[1200px] px-4 pb-20 sm:px-6">
+          <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 px-6 py-12 text-white sm:px-12 sm:py-14">
+            <div className="flex flex-wrap items-center justify-between gap-8">
+              <div className="max-w-[580px]">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-400">
+                  Начните работу
+                </p>
+                <h2 className="mt-3 text-[28px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[36px]">
+                  Соберите свой первый урок за пару минут
+                </h2>
+                <p className="mt-3 text-[14px] leading-7 text-slate-400">
+                  Зарегистрируйтесь как учитель или ученик. Вы создаёте только те материалы и задания, которые нужны вашим группам.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <Link href={user ? "/app" : "/register?role=teacher"} className="btn btn-lg bg-white text-slate-900 hover:bg-slate-100">
                   {user ? "Перейти в кабинет" : "Я учитель"} <ArrowRight size={16} />
                 </Link>
-                <Link href={user ? "/app" : "/register"} className="btn btn-lg border border-white/25 bg-white/10 text-white backdrop-blur hover:bg-white/15">
+                <Link href={user ? "/app" : "/register"} className="btn btn-lg border border-slate-700 bg-slate-800 text-white hover:bg-slate-700">
                   {user ? "Открыть обучение" : "Я ученик"}
                 </Link>
               </div>

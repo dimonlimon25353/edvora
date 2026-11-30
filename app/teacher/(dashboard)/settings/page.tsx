@@ -63,51 +63,49 @@ export default async function TeacherSettingsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#1f63c9] via-[#2f80ed] to-[#4b9cf5] p-6 text-white sm:p-8">
-        <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-[#9bd7ff]/20 blur-3xl" />
-        <div className="relative flex flex-wrap items-center gap-5">
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:p-7">
+        <div className="flex flex-wrap items-center gap-5">
           <Avatar
             name={user.name}
             src={user.avatar_url}
-            size={84}
-            className="ring-4 ring-white/25"
+            size={76}
+            className="ring-1 ring-slate-200"
           />
           <div className="min-w-0 flex-1">
-            <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-white/60">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
               Кабинет учителя
             </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="mt-1 text-[27px] font-extrabold tracking-[-0.045em] sm:text-[32px]">
+            <div className="mt-1 flex flex-wrap items-center gap-2.5">
+              <h1 className="text-[24px] font-bold tracking-tight text-slate-900 sm:text-[28px]">
                 {user.name}
               </h1>
               {verification.status === "passed" ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/25 px-2.5 py-0.5 text-[11px] font-bold text-emerald-100 ring-1 ring-emerald-400/40">
+                <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
                   <ShieldCheck size={13} /> Native C2 Verified
                 </span>
               ) : (
                 <Link
                   href="/teacher/verification"
-                  className="inline-flex items-center gap-1 rounded-full bg-amber-400/25 px-2.5 py-0.5 text-[11px] font-bold text-amber-100 ring-1 ring-amber-400/40 hover:bg-amber-400/35"
+                  className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-100"
                 >
                   <ShieldCheck size={13} /> Проверка квалификации
                 </Link>
               )}
             </div>
-            <p className="mt-1 text-[12px] text-white/70">
+            <p className="mt-1 text-[13px] text-slate-600">
               {teacher.specialization || "Преподаватель английского языка"}
             </p>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-[11.5px] text-white/75">
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-slate-500">
               <span className="inline-flex items-center gap-1.5">
-                <Mail size={12} /> {user.email}
+                <Mail size={13} /> {user.email}
               </span>
-              <span className="h-1 w-1 rounded-full bg-white/40" />
+              <span className="h-1 w-1 rounded-full bg-slate-300" />
               <span className="inline-flex items-center gap-1.5">
-                <CalendarDays size={12} /> с {formatDate(user.created_at)}
+                <CalendarDays size={13} /> с {formatDate(user.created_at)}
               </span>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2.5">
             {[
               { label: "учеников", value: stats.students },
               { label: "карточек", value: stats.cards },
@@ -115,32 +113,26 @@ export default async function TeacherSettingsPage() {
             ].map((item) => (
               <div
                 key={item.label}
-                className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-center backdrop-blur"
+                className="rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-center"
               >
-                <p className="text-[19px] font-extrabold leading-none">
+                <p className="font-mono text-[18px] font-bold leading-none text-slate-900">
                   {item.value}
                 </p>
-                <p className="mt-1 text-[8.5px] font-semibold uppercase tracking-wide text-white/60">
+                <p className="mt-1 text-[10px] font-medium uppercase tracking-wide text-slate-500">
                   {item.label}
                 </p>
               </div>
             ))}
           </div>
         </div>
-        <div className="relative mt-5 flex flex-wrap gap-2">
-          <a href="#edit" className="btn btn-sm bg-white !text-[#1f63c9] hover:bg-[#f4f9ff] font-bold shadow-sm">
-            <UserRound size={14} className="text-[#1f63c9]" /> Редактировать профиль
+        <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+          <a href="#edit" className="btn btn-primary btn-sm">
+            <UserRound size={14} /> Редактировать профиль
           </a>
-          <a
-            href="#password"
-            className="btn btn-sm border border-white/25 bg-white/10 text-white backdrop-blur hover:bg-white/15"
-          >
+          <a href="#password" className="btn btn-secondary btn-sm">
             <KeyRound size={14} /> Сменить пароль
           </a>
-          <Link
-            href="/teacher/statistics"
-            className="btn btn-sm border border-white/25 bg-white/10 text-white backdrop-blur hover:bg-white/15"
-          >
+          <Link href="/teacher/statistics" className="btn btn-secondary btn-sm">
             <BarChart3 size={14} /> Статистика
           </Link>
         </div>

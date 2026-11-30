@@ -132,54 +132,52 @@ export default async function TeacherDashboard() {
         )
       )}
 
-      <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#2f80ed] via-[#2b7be7] to-[#1f63c9] p-6 text-white sm:p-7">
-        <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-white/10 blur-xl" />
-        <div className="pointer-events-none absolute bottom-[-60px] left-1/3 h-44 w-44 rounded-full bg-[#7fc4ff]/20 blur-2xl" />
-        <div className="relative flex flex-wrap items-start justify-between gap-4">
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-6">
           <div>
-            <div className="flex items-center gap-2">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/65">
+            <div className="flex items-center gap-2.5">
+              <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-slate-500">
                 {date}
               </p>
               {verification.status === "passed" && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[10.5px] font-bold text-white backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
                   <ShieldCheck size={12} /> Native C2
                 </span>
               )}
             </div>
-            <h1 className="mt-1.5 text-[28px] font-extrabold tracking-[-0.04em] sm:text-[32px]">
-              Здравствуйте, {user.name.split(" ")[0]}!
+            <h1 className="mt-2 text-[26px] font-bold tracking-tight text-slate-900 sm:text-[30px]">
+              Здравствуйте, {user.name.split(" ")[0]}
             </h1>
-            <p className="mt-1.5 max-w-xl text-[13px] leading-6 text-white/75">
+            <p className="mt-1.5 max-w-xl text-[13.5px] leading-6 text-slate-600">
               {stats.pending > 0
                 ? `У вас ${stats.pending} ${plural(stats.pending, "работа", "работы", "работ")} на проверке.`
-                : "Все работы проверены. Самое время создать новый урок."}
+                : "Все работы проверены. Можно создать новый урок или назначить задание."}
             </p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Link href="/teacher/cards/new" className="btn btn-sm bg-white text-[#246bce] hover:bg-[#f4f9ff]">
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <Link href="/teacher/cards/new" className="btn btn-primary btn-sm">
                 <Plus size={15} /> Создать карточку
               </Link>
-              <Link href="/teacher/review" className="btn btn-sm border border-white/25 bg-white/10 text-white backdrop-blur hover:bg-white/15">
+              <Link href="/teacher/review" className="btn btn-secondary btn-sm">
                 <ClipboardCheck size={15} /> Проверить работы
               </Link>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-xl bg-white/12 px-4 py-3 backdrop-blur">
-              <p className="text-[21px] font-extrabold leading-none">{stats.students}</p>
-              <p className="mt-1 text-[9.5px] font-semibold uppercase tracking-wide text-white/65">учеников</p>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-2">
+            <div className="rounded-lg border border-slate-200 bg-slate-50/70 px-4 py-3">
+              <p className="font-mono text-[20px] font-bold leading-none text-slate-900">{stats.students}</p>
+              <p className="mt-1.5 text-[10.5px] font-medium uppercase tracking-wide text-slate-500">учеников</p>
             </div>
-            <div className="rounded-xl bg-white/12 px-4 py-3 backdrop-blur">
-              <p className="text-[21px] font-extrabold leading-none">{stats.cards}</p>
-              <p className="mt-1 text-[9.5px] font-semibold uppercase tracking-wide text-white/65">карточек</p>
+            <div className="rounded-lg border border-slate-200 bg-slate-50/70 px-4 py-3">
+              <p className="font-mono text-[20px] font-bold leading-none text-slate-900">{stats.cards}</p>
+              <p className="mt-1.5 text-[10.5px] font-medium uppercase tracking-wide text-slate-500">карточек</p>
             </div>
-            <div className="rounded-xl bg-white/12 px-4 py-3 backdrop-blur">
-              <p className="text-[21px] font-extrabold leading-none">{stats.groups}</p>
-              <p className="mt-1 text-[9.5px] font-semibold uppercase tracking-wide text-white/65">групп</p>
+            <div className="rounded-lg border border-slate-200 bg-slate-50/70 px-4 py-3">
+              <p className="font-mono text-[20px] font-bold leading-none text-slate-900">{stats.groups}</p>
+              <p className="mt-1.5 text-[10.5px] font-medium uppercase tracking-wide text-slate-500">групп</p>
             </div>
-            <div className="rounded-xl bg-white/12 px-4 py-3 backdrop-blur">
-              <p className="text-[21px] font-extrabold leading-none">{avgPercent === null ? "—" : `${avgPercent}%`}</p>
-              <p className="mt-1 text-[9.5px] font-semibold uppercase tracking-wide text-white/65">средний балл</p>
+            <div className="rounded-lg border border-slate-200 bg-slate-50/70 px-4 py-3">
+              <p className="font-mono text-[20px] font-bold leading-none text-slate-900">{avgPercent === null ? "—" : `${avgPercent}%`}</p>
+              <p className="mt-1.5 text-[10.5px] font-medium uppercase tracking-wide text-slate-500">средний балл</p>
             </div>
           </div>
         </div>

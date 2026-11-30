@@ -266,24 +266,13 @@ export function AppShell({
         ))}
       </nav>
 
-      <div className="shrink-0 border-t border-[#edf1f8] p-3">
-        <div className="rounded-[14px] bg-gradient-to-br from-[#f2f8ff] to-[#f8fbff] p-3.5">
-          <div className="flex items-center gap-2 text-[12px] font-bold text-[#31527f]">
-            <Sparkles size={15} className="text-[#2f80ed]" />
-            {user.role === "teacher" ? "Всё под контролем" : "Продолжайте учиться"}
-          </div>
-          <p className="mt-1 text-[11px] leading-4 text-[#8491a8]">
-            {user.role === "teacher"
-              ? "Создавайте карточки и назначайте их ученикам."
-              : "Выполняйте задания, следите за прогрессом и дедлайнами."}
-          </p>
-        </div>
-        <div className="mt-3 flex items-center gap-2.5 rounded-xl px-2 py-1.5">
+      <div className="shrink-0 border-t border-slate-200/80 p-3">
+        <div className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
           <Avatar name={user.name} src={user.avatar_url} size={34} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[12.5px] font-bold text-[#29324a]">{user.name}</p>
-            <p className="truncate text-[10.5px] text-[#939db1]">
-              {user.role === "teacher" ? "Учитель" : "Ученик"}
+            <p className="truncate text-[12.5px] font-semibold text-slate-900">{user.name}</p>
+            <p className="truncate text-[11px] text-slate-500">
+              {user.role === "teacher" ? "Преподаватель" : "Ученик"}
             </p>
           </div>
         </div>
@@ -292,8 +281,8 @@ export function AppShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#f5f8fd]">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[256px] border-r border-[#e9eef7] bg-white lg:block">
+    <div className="min-h-screen bg-[#f7f8fa]">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[252px] border-r border-slate-200/80 bg-white lg:block">
         {sidebar}
       </aside>
 

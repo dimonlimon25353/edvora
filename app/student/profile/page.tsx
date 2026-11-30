@@ -105,39 +105,37 @@ export default async function StudentProfilePage() {
 
   return (
     <div className="space-y-5">
-      <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#2f80ed] via-[#2b7be7] to-[#1c5bbd] p-6 text-white sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/4 h-64 w-64 rounded-full bg-[#7fc4ff]/25 blur-3xl" />
-        <div className="relative flex flex-wrap items-center gap-5">
+      <div className="rounded-xl border border-[#e5dfd3] bg-white p-6 shadow-xs sm:p-7">
+        <div className="flex flex-wrap items-center gap-5">
           <Avatar
             name={user.name}
             src={user.avatar_url}
-            size={84}
-            className="ring-4 ring-white/25"
+            size={76}
+            className="ring-1 ring-[#e5dfd3]"
           />
           <div className="min-w-0 flex-1">
-            <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-white/60">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7a7369]">
               Профиль ученика
             </p>
-            <h1 className="mt-1 text-[27px] font-extrabold tracking-[-0.045em] sm:text-[32px]">
+            <h1 className="mt-1 font-serif text-[26px] font-semibold tracking-[-0.02em] text-[#1a1917] sm:text-[30px]">
               {user.name}
             </h1>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-[11.5px] text-white/75">
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-[#5c564e]">
               <span className="inline-flex items-center gap-1.5">
-                <Mail size={12} /> {user.email}
+                <Mail size={13} /> {user.email}
               </span>
-              <span className="h-1 w-1 rounded-full bg-white/40" />
+              <span className="h-1 w-1 rounded-full bg-[#cfc6b5]" />
               <span className="inline-flex items-center gap-1.5">
-                <CalendarDays size={12} /> с {formatDate(user.created_at)}
+                <CalendarDays size={13} /> с {formatDate(user.created_at)}
               </span>
               {user.level ? (
-                <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10.5px] font-bold backdrop-blur">
+                <span className="rounded-md border border-[#b9dbc9] bg-[#e9f2ed] px-2 py-0.5 text-[11px] font-bold text-[#1b4332]">
                   {user.level} · {levelLabel(user.level)}
                 </span>
               ) : null}
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2.5">
             {[
               { label: "выполнено", value: stats.completed },
               { label: "средний балл", value: avg === null ? "—" : `${avg}%` },
@@ -145,32 +143,26 @@ export default async function StudentProfilePage() {
             ].map((item) => (
               <div
                 key={item.label}
-                className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-center backdrop-blur"
+                className="rounded-lg border border-[#e5dfd3] bg-[#faf7f2] px-3.5 py-2.5 text-center"
               >
-                <p className="text-[19px] font-extrabold leading-none">
+                <p className="font-mono text-[18px] font-bold leading-none text-[#1a1917]">
                   {item.value}
                 </p>
-                <p className="mt-1 text-[8.5px] font-semibold uppercase tracking-wide text-white/60">
+                <p className="mt-1 text-[10px] font-medium uppercase tracking-wide text-[#7a7369]">
                   {item.label}
                 </p>
               </div>
             ))}
           </div>
         </div>
-        <div className="relative mt-5 flex flex-wrap gap-2">
-          <a href="#edit" className="btn btn-sm bg-white text-[#246bce] hover:bg-[#f4f9ff]">
+        <div className="mt-5 flex flex-wrap gap-2 border-t border-[#efeae0] pt-4">
+          <a href="#edit" className="btn btn-primary btn-sm">
             <UserRound size={14} /> Редактировать профиль
           </a>
-          <a
-            href="#password"
-            className="btn btn-sm border border-white/25 bg-white/10 text-white backdrop-blur hover:bg-white/15"
-          >
+          <a href="#password" className="btn btn-secondary btn-sm">
             <LockKeyhole size={14} /> Сменить пароль
           </a>
-          <Link
-            href="/student/results"
-            className="btn btn-sm border border-white/25 bg-white/10 text-white backdrop-blur hover:bg-white/15"
-          >
+          <Link href="/student/results" className="btn btn-secondary btn-sm">
             <BarChart3 size={14} /> Мой прогресс
           </Link>
         </div>

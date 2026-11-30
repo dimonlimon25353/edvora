@@ -106,58 +106,55 @@ export default async function StudentDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#2f80ed] via-[#2b7be7] to-[#1c5bbd] p-6 text-white sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/4 h-64 w-64 rounded-full bg-[#7fc4ff]/25 blur-3xl" />
-        <div className="pointer-events-none absolute right-1/3 top-6 h-16 w-16 rotate-12 rounded-2xl border border-white/15 bg-white/5" />
-        <div className="relative grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
+      <div className="rounded-xl border border-[#e5dfd3] bg-white p-6 shadow-xs sm:p-7">
+        <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/65">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7a7369]">
               {date}
             </p>
-            <h1 className="mt-1.5 text-[28px] font-extrabold tracking-[-0.04em] sm:text-[34px]">
-              Привет, {user.name.split(" ")[0]}!
+            <h1 className="mt-1.5 font-serif text-[28px] font-semibold tracking-[-0.02em] text-[#1a1917] sm:text-[34px]">
+              Привет, {user.name.split(" ")[0]}
             </h1>
-            <p className="mt-2 max-w-xl text-[13px] leading-6 text-white/75">
+            <p className="mt-2 max-w-xl text-[14px] leading-6 text-[#5c564e]">
               {active.length > 0
                 ? `У вас ${active.length} ${plural(active.length, "активное задание", "активных задания", "активных заданий")}${
                     overdue.length ? `, ${overdue.length} просрочено` : ""
                   }. Продолжите обучение — прогресс сохраняется автоматически.`
                 : "Все задания выполнены. Отличная работа! Загляните в материалы или повторите пройденное."}
             </p>
-            <div className="mt-5 flex flex-wrap gap-2">
+            <div className="mt-5 flex flex-wrap gap-2.5">
               {next ? (
                 <Link
                   href={`/student/card/${next.assignment_student_id}`}
-                  className="btn btn-sm bg-white text-[#246bce] hover:bg-[#f4f9ff]"
+                  className="btn btn-primary btn-sm"
                 >
                   <Play size={14} />
                   {next.progress > 0 ? "Продолжить" : "Начать"} обучение
                 </Link>
               ) : (
-                <Link href="/levels" className="btn btn-sm bg-white text-[#246bce] hover:bg-[#f4f9ff]">
+                <Link href="/levels" className="btn btn-primary btn-sm">
                   <GraduationCap size={14} /> Выбрать уровень
                 </Link>
               )}
               <Link
                 href="/student/results"
-                className="btn btn-sm border border-white/25 bg-white/10 text-white backdrop-blur hover:bg-white/15"
+                className="btn btn-secondary btn-sm"
               >
                 <TrendingUp size={14} /> Мой прогресс
               </Link>
             </div>
           </div>
 
-          <div className="flex items-center gap-5 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
-            <div className="relative h-[92px] w-[92px] shrink-0">
-              <svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true">
-                <circle cx="46" cy="46" r="38" stroke="rgba(255,255,255,0.18)" strokeWidth="8" fill="none" />
+          <div className="flex items-center gap-5 rounded-xl border border-[#e5dfd3] bg-[#faf7f2] p-4">
+            <div className="relative h-[88px] w-[88px] shrink-0">
+              <svg width="88" height="88" viewBox="0 0 92 92" aria-hidden="true">
+                <circle cx="46" cy="46" r="38" stroke="#e5dfd3" strokeWidth="7" fill="none" />
                 <circle
                   cx="46"
                   cy="46"
                   r="38"
-                  stroke="#9bd7ff"
-                  strokeWidth="8"
+                  stroke="#1b4332"
+                  strokeWidth="7"
                   fill="none"
                   strokeLinecap="round"
                   strokeDasharray={`${(completion / 100) * circumference} ${circumference}`}
@@ -166,8 +163,8 @@ export default async function StudentDashboard() {
               </svg>
               <div className="absolute inset-0 grid place-items-center">
                 <div className="text-center">
-                  <p className="text-[19px] font-extrabold leading-none">{completion}%</p>
-                  <p className="mt-1 text-[8.5px] font-semibold uppercase tracking-wide text-white/60">
+                  <p className="font-mono text-[18px] font-bold leading-none text-[#1a1917]">{completion}%</p>
+                  <p className="mt-1 text-[8.5px] font-semibold uppercase tracking-wide text-[#7a7369]">
                     прогресс
                   </p>
                 </div>
@@ -175,16 +172,16 @@ export default async function StudentDashboard() {
             </div>
             <div className="space-y-2.5">
               <div>
-                <p className="text-[19px] font-extrabold leading-none">{completed.length}</p>
-                <p className="mt-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-white/60">
+                <p className="font-mono text-[19px] font-bold leading-none text-[#1a1917]">{completed.length}</p>
+                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#7a7369]">
                   выполнено
                 </p>
               </div>
               <div>
-                <p className="text-[19px] font-extrabold leading-none">
+                <p className="font-mono text-[19px] font-bold leading-none text-[#1a1917]">
                   {avg === null ? "—" : `${avg}%`}
                 </p>
-                <p className="mt-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-white/60">
+                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#7a7369]">
                   средний балл
                 </p>
               </div>

@@ -77,39 +77,36 @@ export default async function StudentResultsPage({
       />
 
       {/* Hero Level Banner */}
-      <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#1e5fc4] via-[#2d7be5] to-[#3ca0ff] p-6 text-white sm:p-8 shadow-[0_20px_50px_rgba(45,123,229,0.2)]">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-20 left-1/3 h-64 w-64 rounded-full bg-[#80cbff]/20 blur-3xl" />
-
-        <div className="relative grid gap-6 md:grid-cols-[1.2fr_0.8fr] md:items-center">
+      <div className="rounded-xl border border-[#2c5743] bg-[#122e22] p-6 text-[#faf7f2] sm:p-8">
+        <div className="grid gap-6 md:grid-cols-[1.2fr_0.8fr] md:items-center">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider backdrop-blur">
-              <Sparkles size={12} /> Ваш текущий уровень
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#a7d7be]">
+              Ваш текущий уровень
             </span>
-            <div className="mt-3 flex items-baseline gap-3">
-              <h1 className="text-[40px] font-black tracking-tight sm:text-[48px]">{currentLevel}</h1>
-              <p className="text-[16px] font-bold text-[#d2ecff]">
+            <div className="mt-2.5 flex items-baseline gap-3">
+              <h1 className="font-serif text-[42px] font-semibold tracking-tight text-white sm:text-[48px]">{currentLevel}</h1>
+              <p className="text-[16px] font-semibold text-[#c6dad0]">
                 {LEVELS.find((l) => l.value === currentLevel)?.label || "Начальный уровень"}
               </p>
             </div>
-            <p className="mt-2 max-w-lg text-[13px] leading-6 text-white/80">
+            <p className="mt-2 max-w-lg text-[13.5px] leading-6 text-[#c6dad0]">
               Вы успешно продвигаетесь по программе. Выполняйте карточки уроков и домашние задания для перехода на следующий уровень.
             </p>
 
             <div className="mt-6 space-y-2">
-              <div className="flex items-center justify-between text-[11.5px] font-semibold text-white/90">
+              <div className="flex items-center justify-between text-[12px] font-semibold text-[#d9ebe1]">
                 <span>Прогресс по шкале CEFR</span>
-                <span>{levelIndex + 1} из {LEVELS.length} уровней ({levelProgress}%)</span>
+                <span className="font-mono">{levelIndex + 1} из {LEVELS.length} уровней ({levelProgress}%)</span>
               </div>
-              <div className="h-3 w-full overflow-hidden rounded-full bg-black/20 p-0.5">
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#1f4736]">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#59f0b5] to-[#4de3a5] transition-all duration-500 shadow-sm"
+                  className="h-full rounded-full bg-[#7fd8a9] transition-all duration-500"
                   style={{ width: `${levelProgress}%` }}
                 />
               </div>
-              <div className="flex justify-between text-[10px] font-bold text-white/60">
+              <div className="flex justify-between font-mono text-[10.5px] font-bold text-[#789d8b]">
                 {LEVELS.map((lvl, idx) => (
-                  <span key={lvl.value} className={idx <= levelIndex ? "text-white font-black" : ""}>
+                  <span key={lvl.value} className={idx <= levelIndex ? "text-white" : ""}>
                     {lvl.value}
                   </span>
                 ))}
@@ -118,21 +115,21 @@ export default async function StudentResultsPage({
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
-              <div className="flex items-center gap-2 text-white/70">
+            <div className="rounded-xl border border-[#2c5743] bg-[#193b2c] p-4">
+              <div className="flex items-center gap-2 text-[#a7d7be]">
                 <CheckCircle2 size={16} />
-                <span className="text-[11px] font-semibold">Сдано работ</span>
+                <span className="text-[11.5px] font-semibold">Сдано работ</span>
               </div>
-              <p className="mt-2 text-[26px] font-extrabold leading-none">{completed.length}</p>
-              <p className="mt-1 text-[10.5px] text-white/60">из {rows.length} выданных</p>
+              <p className="mt-2 font-mono text-[26px] font-bold leading-none text-white">{completed.length}</p>
+              <p className="mt-1 text-[11px] text-[#8db29f]">из {rows.length} выданных</p>
             </div>
 
-            <div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
-              <div className="flex items-center gap-2 text-white/70">
+            <div className="rounded-xl border border-[#2c5743] bg-[#193b2c] p-4">
+              <div className="flex items-center gap-2 text-[#a7d7be]">
                 <Award size={16} />
-                <span className="text-[11px] font-semibold">Средний балл</span>
+                <span className="text-[11.5px] font-semibold">Средний балл</span>
               </div>
-              <p className="mt-2 text-[26px] font-extrabold leading-none">
+              <p className="mt-2 font-mono text-[26px] font-bold leading-none text-white">
                 {avgScore !== null ? `${avgScore}%` : "—"}
               </p>
               <p className="mt-1 text-[10.5px] text-white/60">по проверкам учителя</p>

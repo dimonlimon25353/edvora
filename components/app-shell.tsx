@@ -238,26 +238,25 @@ export function AppShell({
                     key={item.href}
                     href={item.href}
                     className={cn(
-                      "group flex h-[40px] items-center gap-2.5 rounded-[11px] px-3 text-[13px] font-semibold transition",
+                      "group flex h-[38px] items-center gap-2.5 rounded-lg px-3 text-[13px] font-semibold transition",
                       active
-                        ? "bg-[#eaf3ff] text-[#2470cf]"
+                        ? "bg-white text-[#1b4332] shadow-2xs ring-1 ring-[#e5dfd3]"
                         : item.accent
-                          ? "text-[#2f80ed] hover:bg-[#f4f9ff]"
-                          : "text-[#66728b] hover:bg-[#f5f8fd] hover:text-[#29324a]",
+                          ? "text-[#1b4332] hover:bg-[#eae3d6]"
+                          : "text-[#5c564e] hover:bg-[#eae3d6]/70 hover:text-[#1a1917]",
                     )}
                   >
                     <Icon
-                      size={17}
+                      size={16}
                       strokeWidth={active ? 2.2 : 1.8}
-                      className={active ? "text-[#2f80ed]" : "text-[#8b96ac] group-hover:text-[#5d6a83]"}
+                      className={active ? "text-[#1b4332]" : "text-[#857e73] group-hover:text-[#3c3832]"}
                     />
                     <span className="min-w-0 flex-1 truncate">{item.label}</span>
                     {item.badge ? (
-                      <span className="grid min-w-[20px] place-items-center rounded-full bg-[#2f80ed] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      <span className="grid min-w-[20px] place-items-center rounded-full bg-[#1b4332] px-1.5 py-0.5 text-[10px] font-bold text-white">
                         {item.badge > 99 ? "99+" : item.badge}
                       </span>
                     ) : null}
-                    {active ? <span className="h-1.5 w-1.5 rounded-full bg-[#2f80ed]" /> : null}
                   </Link>
                 );
               })}
@@ -266,12 +265,12 @@ export function AppShell({
         ))}
       </nav>
 
-      <div className="shrink-0 border-t border-slate-200/80 p-3">
+      <div className="shrink-0 border-t border-[#e5dfd3] p-3">
         <div className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
           <Avatar name={user.name} src={user.avatar_url} size={34} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[12.5px] font-semibold text-slate-900">{user.name}</p>
-            <p className="truncate text-[11px] text-slate-500">
+            <p className="truncate text-[12.5px] font-semibold text-[#1a1917]">{user.name}</p>
+            <p className="truncate text-[11px] text-[#787166]">
               {user.role === "teacher" ? "Преподаватель" : "Ученик"}
             </p>
           </div>
@@ -281,8 +280,8 @@ export function AppShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#f7f8fa]">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[252px] border-r border-slate-200/80 bg-white lg:block">
+    <div className="min-h-screen bg-[#faf7f2]">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[252px] border-r border-[#e5dfd3] bg-[#f2ede4] lg:block">
         {sidebar}
       </aside>
 
@@ -292,14 +291,14 @@ export function AppShell({
             className="absolute inset-0 bg-[#1a2438]/35 backdrop-blur-[2px]"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="absolute inset-y-0 left-0 w-[280px] animate-scale-in bg-white shadow-2xl">
+          <aside className="absolute inset-y-0 left-0 w-[280px] animate-scale-in bg-[#f2ede4] shadow-2xl">
             {sidebar}
           </aside>
         </div>
       ) : null}
 
-      <div className="lg:pl-[256px]">
-        <header className="sticky top-0 z-30 flex h-[66px] items-center justify-between gap-3 border-b border-[#e9eef7] bg-white/85 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+      <div className="lg:pl-[252px]">
+        <header className="sticky top-0 z-30 flex h-[64px] items-center justify-between gap-3 border-b border-[#e5dfd3] bg-[#faf7f2]/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -310,10 +309,10 @@ export function AppShell({
               <Menu size={19} />
             </button>
             <div className="min-w-0">
-              <p className="truncate text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#a2abbd]">
+              <p className="truncate text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#857e73]">
                 {user.role === "teacher" ? "Кабинет учителя" : "Кабинет ученика"}
               </p>
-              <h2 className="truncate text-[15px] font-bold text-[#273048]">{title}</h2>
+              <h2 className="truncate text-[15px] font-bold text-[#1a1917]">{title}</h2>
             </div>
           </div>
 

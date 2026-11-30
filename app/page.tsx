@@ -3,17 +3,11 @@ import {
   ArrowRight,
   BarChart3,
   BookOpen,
-  CalendarDays,
-  Check,
-  CheckCircle2,
   ClipboardCheck,
   FileQuestion,
-  FolderOpen,
-  GraduationCap,
   Layers3,
   Play,
   ShieldCheck,
-  Sparkles,
   Users,
 } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
@@ -27,264 +21,280 @@ export default async function HomePage() {
   const user = await getCurrentUser();
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[#faf7f2] text-[#1a1917]">
       <PublicHeader user={user} />
 
       <main>
-        <section className="relative border-b border-slate-200/80 bg-white">
-          <div className="bg-subtle-grid pointer-events-none absolute inset-0 opacity-50 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
-          <div className="relative mx-auto grid w-full max-w-[1200px] items-center gap-12 px-4 pb-16 pt-12 sm:px-6 lg:grid-cols-[1fr_0.98fr] lg:pb-20 lg:pt-16">
-            <div>
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-blue-600">
-                Образовательная платформа для преподавания английского
-              </p>
-              <h1 className="mt-4 max-w-[580px] text-[38px] font-extrabold leading-[1.08] tracking-[-0.035em] text-slate-900 sm:text-[48px] lg:text-[54px]">
-                Английский{" "}
-                <span className="text-blue-600">без хаоса и таблиц</span>
-              </h1>
-              <p className="mt-5 max-w-[500px] text-[15.5px] leading-7 text-slate-600">
-                Создавайте интерактивные карточки уроков, домашние задания и тесты, назначайте их ученикам и отслеживайте прогресс в одном рабочем пространстве.
-              </p>
-              <div className="mt-7 flex flex-wrap gap-3">
-                <Link href={user ? (user.role === "teacher" ? "/teacher" : "/student") : "/register"} className="btn btn-primary btn-lg">
-                  {user ? "Открыть кабинет" : "Начать работу"} <ArrowRight size={16} />
-                </Link>
-                <Link href="#how" className="btn btn-secondary btn-lg">
-                  <Play size={14} /> Как это работает
-                </Link>
+        {/* Центрированный editorial Hero */}
+        <section className="border-b border-[#e5dfd3] px-4 pb-16 pt-14 sm:px-6 sm:pt-20">
+          <div className="mx-auto max-w-[820px] text-center">
+            <p className="font-mono text-[11.5px] font-semibold uppercase tracking-[0.18em] text-[#b84a27]">
+              Платформа для преподавания английского
+            </p>
+            <h1 className="mt-4 font-serif text-[42px] font-semibold leading-[1.08] tracking-[-0.025em] text-[#1a1917] sm:text-[58px]">
+              Уроки английского, собранные{" "}
+              <span className="italic text-[#1b4332]">как хорошая книга</span>
+            </h1>
+            <p className="mx-auto mt-5 max-w-[600px] text-[16px] leading-7 text-[#5c564e]">
+              Конструктор интерактивных карточек, домашних заданий и тестов. Без бесконечных таблиц, разрозненных файлов и ручной рутины.
+            </p>
+
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <Link
+                href={user ? (user.role === "teacher" ? "/teacher" : "/student") : "/register"}
+                className="btn btn-primary btn-lg"
+              >
+                {user ? "Открыть кабинет" : "Начать работу"} <ArrowRight size={16} />
+              </Link>
+              <Link href="#how" className="btn btn-secondary btn-lg">
+                <Play size={14} /> Как это устроено
+              </Link>
+            </div>
+          </div>
+
+          {/* Широкий журнальный превью-блок урока */}
+          <div className="mx-auto mt-14 max-w-[1060px] overflow-hidden rounded-xl border border-[#dcd4c6] bg-white shadow-[0_20px_50px_rgba(26,25,23,0.08)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#efeae0] bg-[#f6f3ec] px-5 py-3 text-[12px]">
+              <div className="flex items-center gap-2.5">
+                <span className="font-serif font-bold italic text-[#1b4332]">Edvora</span>
+                <span className="text-[#c5bdb0]">/</span>
+                <span className="font-medium text-[#5c564e]">Unit 01 · Introductions & Daily Routine</span>
               </div>
-              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[12.5px] font-medium text-slate-500">
-                <span className="inline-flex items-center gap-1.5"><CheckCircle2 size={14} className="text-emerald-600" /> Работает в браузере</span>
-                <span className="inline-flex items-center gap-1.5"><CheckCircle2 size={14} className="text-emerald-600" /> Автосохранение ответов</span>
-                <span className="inline-flex items-center gap-1.5"><CheckCircle2 size={14} className="text-emerald-600" /> Разделение ролей</span>
+              <div className="flex items-center gap-3 font-mono text-[11.5px]">
+                <span className="rounded bg-[#e9f2ed] px-2 py-0.5 font-semibold text-[#1b4332]">Уровень A1</span>
+                <span className="text-[#6e685f]">Прогресс 65%</span>
               </div>
             </div>
 
-            <div className="relative animate-fade-up lg:pl-4" style={{ animationDelay: "120ms" }}>
-              <div className="absolute -left-6 top-12 hidden rounded-2xl border border-[#e5edf8] bg-white p-3.5 shadow-[0_18px_40px_rgba(39,73,126,0.12)] sm:block">
-                <div className="flex items-center gap-2">
-                  <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#e8f8f1] text-[#22b07d]"><Check size={16} /></span>
-                  <div>
-                    <p className="text-[11px] font-bold text-[#29324a]">Домашка проверена</p>
-                    <p className="text-[9.5px] text-[#98a2b5]">Unit 1 · 5/5</p>
-                  </div>
-                </div>
-              </div>
-              <div className="absolute -right-4 bottom-12 z-10 hidden rounded-2xl border border-[#e5edf8] bg-white p-3.5 shadow-[0_18px_40px_rgba(39,73,126,0.12)] sm:block">
-                <div className="flex items-center gap-2">
-                  <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#eaf3ff] text-[#2f80ed]"><Users size={16} /></span>
-                  <div>
-                    <p className="text-[11px] font-bold text-[#29324a]">Группа B1</p>
-                    <p className="text-[9.5px] text-[#98a2b5]">12 учеников</p>
+            <div className="grid divide-y divide-[#efeae0] md:grid-cols-[1.4fr_0.6fr] md:divide-x md:divide-y-0">
+              <div className="p-6 sm:p-8">
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#b84a27]">
+                  Секция 01 · Grammar & Vocabulary
+                </p>
+                <h2 className="mt-2 font-serif text-[26px] font-semibold text-[#1a1917]">
+                  Introductions & Greetings
+                </h2>
+                <p className="mt-2 text-[14px] leading-relaxed text-[#5c564e]">
+                  Научитесь уверенно представлять себя, задавать базовые вопросы собеседнику и говорить о повседневных делах.
+                </p>
+
+                <div className="mt-6 rounded-lg border border-[#e5dfd3] bg-[#faf7f2] p-4">
+                  <p className="text-[11.5px] font-bold uppercase tracking-wider text-[#7a7369]">
+                    Ключевые выражения урока
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {[
+                      "Hello, my name is Alex",
+                      "Where are you from?",
+                      "Nice to meet you!",
+                    ].map((phrase) => (
+                      <span
+                        key={phrase}
+                        className="rounded-md border border-[#dcd4c6] bg-white px-2.5 py-1 text-[12.5px] font-medium text-[#1a1917]"
+                      >
+                        {phrase}
+                      </span>
+                    ))}
                   </div>
                 </div>
               </div>
 
-              <div className="overflow-hidden rounded-[26px] border border-[#dfe9f6] bg-white shadow-[0_30px_80px_rgba(35,67,117,0.15)]">
-                <div className="flex items-center justify-between border-b border-[#edf1f8] px-4 py-3 bg-[#fafcff]">
-                  <div className="flex items-center gap-2">
-                    <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-[#55b7ff] to-[#2f80ed] text-[11px] font-black text-white shadow-xs">E</span>
-                    <span className="text-[12px] font-extrabold text-[#29324a]">EDVORA</span>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <span className="rounded-full bg-[#eaf3ff] px-2.5 py-0.5 text-[10px] font-bold text-[#2f80ed]">
-                      Урок A1 · Активен
-                    </span>
-                    <span className="text-[10px] font-bold text-[#159b6c]">65% пройдено</span>
-                  </div>
+              <div className="bg-[#fcfaf6] p-6">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#857e73]">
+                  План занятия
+                </p>
+                <div className="mt-4 space-y-3 text-[13px]">
+                  {[
+                    "01. Welcome & Presentation",
+                    "02. Choose the greeting",
+                    "03. Complete the blanks",
+                    "04. Match the pairs",
+                  ].map((item, idx) => (
+                    <div
+                      key={item}
+                      className={`flex items-center gap-2.5 ${
+                        idx === 0 ? "font-semibold text-[#1b4332]" : "text-[#6e685f]"
+                      }`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          idx === 0 ? "bg-[#1b4332]" : "bg-[#d4ccc0]"
+                        }`}
+                      />
+                      <span>{item}</span>
+                    </div>
+                  ))}
                 </div>
-                <div className="grid gap-3 bg-[#f7faff] p-3 sm:grid-cols-[1fr_0.58fr]">
-                  <div className="flex min-h-[330px] flex-col rounded-2xl bg-white p-4 shadow-sm sm:p-5">
-                    <div className="flex items-center justify-between">
-                      <span className="rounded-md bg-[#eaf3ff] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#2f80ed]">Секция 01</span>
-                      <span className="text-[10px] font-bold text-[#8c98af]">Grammar & Vocabulary</span>
-                    </div>
-                    <h2 className="mt-2 text-[22px] font-extrabold tracking-[-0.04em] text-[#273048]">Introductions & Greetings</h2>
-                    <p className="mt-1 text-[11px] font-semibold text-[#2f80ed]">Personal Information & Daily Routine</p>
-                    <p className="mt-2 text-[11px] leading-5 text-[#7f8aa0]">
-                      Today we are going to learn how to introduce ourselves,
-                      ask simple questions and talk about personal information.
-                    </p>
-                    <div className="mt-4 rounded-xl border border-[#e8f1fc] bg-[#f8fbff] p-3">
-                      <p className="text-[10px] font-bold text-[#47536d]">Полезные фразы урока</p>
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {["Hello, my name is Alex", "Where are you from?", "Nice to meet you!"].map((phrase) => (
-                          <span key={phrase} className="rounded-md border border-[#dbe7f7] bg-white px-2 py-1 text-[9.5px] font-semibold text-[#3d4b68] shadow-2xs">{phrase}</span>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="mt-auto flex items-center justify-between pt-5 border-t border-[#f2f5fb]">
-                      <span className="flex h-7 items-center gap-1 rounded-lg bg-[#f4f7fc] px-2.5 text-[9.5px] font-semibold text-[#8994aa]">← Назад</span>
-                      <span className="text-[10px] font-bold text-[#7f8aa0]">1 из 4 заданий</span>
-                      <span className="flex h-7 items-center gap-1 rounded-lg bg-[#2f80ed] px-2.5 text-[9.5px] font-bold text-white shadow-xs">Далее →</span>
-                    </div>
-                  </div>
-                  <div className="rounded-2xl bg-white p-3.5 shadow-sm flex flex-col justify-between">
-                    <div>
-                      <div className="h-16 rounded-xl bg-gradient-to-r from-[#2f80ed] to-[#56ccf2] p-2.5 text-white flex flex-col justify-between shadow-xs">
-                        <span className="text-[8.5px] font-bold uppercase tracking-wider text-white/80">Unit 1 · A1 Starter</span>
-                        <p className="text-[11px] font-extrabold leading-tight">Introductions & Routine</p>
-                      </div>
-                      <div className="mt-3 h-px bg-[#edf1f8]" />
-                      <p className="mt-2.5 text-[9.5px] font-bold text-[#5c6881]">Разделы урока</p>
-                      <div className="mt-2 space-y-2">
-                        {["1. Welcome & Presentation", "2. Choose the greeting", "3. Complete the blanks", "4. Match the pairs"].map((section, index) => (
-                          <div key={section} className={`flex items-start gap-2 text-[9px] leading-3.5 ${index === 0 ? "font-bold text-[#2f80ed]" : "text-[#7f8c9f]"}`}>
-                            <span className={`mt-0.5 h-2 w-2 shrink-0 rounded-full ${index === 0 ? "bg-[#2f80ed]" : "bg-[#d5ddeb]"}`} />
-                            {section}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="mt-4 rounded-lg bg-[#e8f8f1] p-2 text-center text-[9px] font-bold text-[#159b6c]">
-                      ✓ Автопроверка активна
-                    </div>
-                  </div>
+
+                <div className="mt-8 border-t border-[#e5dfd3] pt-4 font-mono text-[11.5px] text-[#1b6b46]">
+                  ✓ Автопроверка включена
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-[1200px] px-4 pb-12 sm:px-6">
-            <div className="grid grid-cols-2 divide-x divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white sm:grid-cols-4 sm:divide-y-0">
-              {[
-                ["6", "уровней CEFR"],
-                ["23", "типа заданий"],
-                ["100%", "контроль доступа"],
-                ["0 ₽", "быстрый старт"],
-              ].map(([value, label]) => (
-                <div key={label} className="px-5 py-4 text-center">
-                  <p className="font-mono text-[22px] font-bold tracking-tight text-slate-900">{value}</p>
-                  <p className="mt-0.5 text-[11.5px] font-medium text-slate-500">{label}</p>
-                </div>
-              ))}
-            </div>
+          {/* Лаконичная полоса цифр */}
+          <div className="mx-auto mt-12 grid max-w-[960px] grid-cols-2 gap-y-6 border-t border-[#e5dfd3] pt-8 sm:grid-cols-4 sm:gap-y-0 sm:divide-x sm:divide-[#e5dfd3]">
+            {[
+              ["6", "уровней CEFR"],
+              ["23", "формата заданий"],
+              ["100%", "разделение доступа"],
+              ["0 ₽", "старт для работы"],
+            ].map(([val, label]) => (
+              <div key={label} className="text-center">
+                <p className="font-serif text-[28px] font-semibold text-[#1a1917]">{val}</p>
+                <p className="mt-1 text-[12px] text-[#6e685f]">{label}</p>
+              </div>
+            ))}
           </div>
         </section>
 
-        <section id="features" className="mx-auto w-full max-w-[1240px] px-4 py-20 sm:px-6">
-          <div className="mx-auto max-w-[650px] text-center">
-            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#2f80ed]">Возможности</span>
-            <h2 className="mt-3 text-[32px] font-extrabold tracking-[-0.045em] text-[#18203a] sm:text-[38px]">
-              Всё, что нужно для современного урока
-            </h2>
-            <p className="mt-3 text-[14px] leading-7 text-[#7c879f]">
-              От конструктора карточек до проверки домашних работ и статистики.
-              Учитель управляет обучением, ученик видит только своё.
+        {/* Секция возможностей — чистая сетка с тонкими разделителями */}
+        <section id="features" className="mx-auto w-full max-w-[1200px] px-4 py-20 sm:px-6">
+          <div className="max-w-[560px]">
+            <p className="font-mono text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#b84a27]">
+              Возможности
             </p>
+            <h2 className="mt-3 font-serif text-[34px] font-semibold leading-tight tracking-[-0.02em] text-[#1a1917] sm:text-[40px]">
+              Всё нужное для урока — без визуального шума
+            </h2>
           </div>
-          <div className="stagger mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+          <div className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              { icon: Layers3, title: "Карточки уроков", text: "Секции, задания и материалы собираются в удобный конструктор.", tone: "bg-[#eaf3ff] text-[#2f80ed]" },
-              { icon: FileQuestion, title: "23 типа заданий", text: "Тесты, пропуски, пары, аудио, Speaking, Writing и другие форматы.", tone: "bg-[#f0eeff] text-[#6f5ce8]" },
-              { icon: ClipboardCheck, title: "Проверка работ", text: "Баллы, комментарии, возврат на исправление и готовые оценки.", tone: "bg-[#e8f8f1] text-[#159b6c]" },
-              { icon: Users, title: "Группы и ученики", text: "Создавайте группы, приглашайте учеников и назначайте задания.", tone: "bg-[#fff5e6] text-[#d88a1c]" },
-              { icon: BarChart3, title: "Прозрачный прогресс", text: "Статистика по ученикам, группам, срокам и средним результатам.", tone: "bg-[#e7f9fc] text-[#1597aa]" },
-              { icon: ShieldCheck, title: "Безопасный доступ", text: "Ученик не увидит чужие ответы или невыданные карточки.", tone: "bg-[#ffedef] text-[#e04c5c]" },
+              {
+                icon: Layers3,
+                title: "Карточки уроков",
+                text: "Секции, объяснения и упражнения собираются в единый структурированный урок.",
+              },
+              {
+                icon: FileQuestion,
+                title: "23 типа заданий",
+                text: "Тесты, пропуски, сопоставления, аудио, Speaking и Writing в одном месте.",
+              },
+              {
+                icon: ClipboardCheck,
+                title: "Проверка и оценки",
+                text: "Автопроверка тестов плюс удобная ручная проверка открытых ответов.",
+              },
+              {
+                icon: Users,
+                title: "Группы и ученики",
+                text: "Приглашайте студентов по ссылке, объединяйте в группы и выдавайте задания.",
+              },
+              {
+                icon: BarChart3,
+                title: "Аналитика прогресса",
+                text: "Прозрачная статистика по каждому ученику, среднему баллу и срокам сдачи.",
+              },
+              {
+                icon: ShieldCheck,
+                title: "Строгий доступ",
+                text: "Ученики видят только назначенные им материалы и никогда — чужие ответы.",
+              },
             ].map((feature) => {
               const Icon = feature.icon;
               return (
-                <div key={feature.title} className="card card-hover p-5">
-                  <span className={`grid h-11 w-11 place-items-center rounded-[14px] ${feature.tone}`}>
-                    <Icon size={21} strokeWidth={1.9} />
-                  </span>
-                  <h3 className="mt-4 text-[15px] font-bold text-[#29324a]">{feature.title}</h3>
-                  <p className="mt-1.5 text-[12.5px] leading-6 text-[#818ba3]">{feature.text}</p>
+                <div key={feature.title} className="border-t border-[#e5dfd3] pt-5">
+                  <div className="flex items-center gap-2.5 text-[#1b4332]">
+                    <Icon size={18} strokeWidth={1.9} />
+                    <h3 className="text-[16px] font-bold text-[#1a1917]">{feature.title}</h3>
+                  </div>
+                  <p className="mt-2.5 text-[14px] leading-relaxed text-[#5c564e]">
+                    {feature.text}
+                  </p>
                 </div>
               );
             })}
           </div>
         </section>
 
-        <section id="how" className="border-y border-[#edf1f8] bg-[#f8fbff] py-20">
-          <div className="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
-            <div className="mx-auto max-w-[600px] text-center">
-              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#2f80ed]">Как это работает</span>
-              <h2 className="mt-3 text-[32px] font-extrabold tracking-[-0.045em] text-[#18203a] sm:text-[38px]">
-                От идеи до результата — 4 шага
+        {/* Контрастная изумрудно-зелёная полоса "Как это работает" */}
+        <section id="how" className="bg-[#122e22] py-20 text-[#faf7f2]">
+          <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
+            <div className="max-w-[540px]">
+              <p className="font-mono text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#a7d7be]">
+                Процесс работы
+              </p>
+              <h2 className="mt-3 font-serif text-[34px] font-semibold leading-tight sm:text-[40px]">
+                От идеи до результата — четыре шага
               </h2>
             </div>
-            <div className="mt-10 grid gap-4 md:grid-cols-4">
+
+            <div className="mt-12 grid gap-8 md:grid-cols-4">
               {[
-                { number: "01", icon: BookOpen, title: "Создайте карточку", text: "Выберите тип и добавьте секции с заданиями." },
-                { number: "02", icon: Users, title: "Назначьте ученикам", text: "Одному ученику, нескольким или целой группе." },
-                { number: "03", icon: GraduationCap, title: "Ученик выполняет", text: "Ответы сохраняются автоматически, прогресс виден." },
-                { number: "04", icon: ClipboardCheck, title: "Проверьте и оцените", text: "Поставьте баллы, оставьте комментарий и верните при необходимости." },
-              ].map((step) => {
-                const Icon = step.icon;
-                return (
-                  <div key={step.number} className="relative rounded-2xl border border-[#e7eef9] bg-white p-5">
-                    <span className="text-[11px] font-extrabold tracking-[0.12em] text-[#b7c3d6]">{step.number}</span>
-                    <span className="mt-4 grid h-10 w-10 place-items-center rounded-xl bg-[#eaf3ff] text-[#2f80ed]">
-                      <Icon size={19} />
-                    </span>
-                    <h3 className="mt-4 text-[14px] font-bold text-[#29324a]">{step.title}</h3>
-                    <p className="mt-1.5 text-[12px] leading-5 text-[#8792a8]">{step.text}</p>
-                  </div>
-                );
-              })}
+                { num: "01", title: "Соберите карточку", text: "Выберите тип урока и добавьте секции с упражнениями." },
+                { num: "02", title: "Назначьте группе", text: "Выдайте материал одному ученику или целому классу." },
+                { num: "03", title: "Ученик решает", text: "Ответы сохраняются по мере заполнения без потери данных." },
+                { num: "04", title: "Проверьте работу", text: "Поставьте оценку, оставьте комментарий и проследите прогресс." },
+              ].map((step) => (
+                <div key={step.num} className="border-t border-[#2c5743] pt-5">
+                  <span className="font-serif text-[26px] italic text-[#95c9ae]">{step.num}</span>
+                  <h3 className="mt-3 text-[16px] font-bold text-white">{step.title}</h3>
+                  <p className="mt-2 text-[13.5px] leading-relaxed text-[#c6dad0]">{step.text}</p>
+                </div>
+              ))}
             </div>
           </div>
         </section>
 
-        <section className="mx-auto w-full max-w-[1240px] px-4 py-20 sm:px-6">
-          <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
+        {/* Секция уровней A1–C2 */}
+        <section className="mx-auto w-full max-w-[1200px] px-4 py-20 sm:px-6">
+          <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#2f80ed]">Уровни</span>
-              <h2 className="mt-3 text-[32px] font-extrabold tracking-[-0.045em] text-[#18203a] sm:text-[38px]">
+              <p className="font-mono text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#b84a27]">
+                Система CEFR
+              </p>
+              <h2 className="mt-3 font-serif text-[34px] font-semibold leading-tight text-[#1a1917] sm:text-[40px]">
                 Путь от A1 до C2
               </h2>
-              <p className="mt-3 max-w-md text-[14px] leading-7 text-[#7c879f]">
-                Учитель сам выбирает уровень для каждой карточки. Уровни помогают
-                сортировать материалы и выстраивать понятную траекторию.
+              <p className="mt-3.5 text-[14.5px] leading-7 text-[#5c564e]">
+                Преподаватель сам задаёт уровень каждой карточки, выстраивая понятную учебную траекторию для студентов.
               </p>
-              <Link href="/levels" className="btn btn-secondary mt-5">
-                Смотреть уровни <ArrowRight size={15} />
+              <Link href="/levels" className="btn btn-secondary mt-6">
+                Подробнее об уровнях <ArrowRight size={15} />
               </Link>
             </div>
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              {LEVELS.map((level, index) => (
+
+            <div className="divide-y divide-[#e5dfd3] border-y border-[#e5dfd3] bg-white">
+              {LEVELS.map((level) => (
                 <Link
                   key={level.value}
                   href="/levels"
-                  className="group flex items-center gap-3 rounded-2xl border border-[#e9eef7] bg-white p-3.5 transition hover:-translate-y-0.5 hover:border-[#cfe2fb] hover:shadow-[0_12px_30px_rgba(40,78,130,0.08)]"
+                  className="group flex items-center gap-4 px-5 py-4 transition hover:bg-[#f7f3eb]"
                 >
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#eaf3ff] to-[#f7fbff] text-[13px] font-extrabold text-[#2f80ed]">
+                  <span className="font-mono text-[15px] font-bold text-[#1b4332]">
                     {level.value}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[12.5px] font-bold text-[#29324a]">{level.label}</p>
-                    <p className="mt-0.5 truncate text-[10.5px] text-[#929cb0]">{level.description}</p>
+                    <p className="text-[14px] font-bold text-[#1a1917]">{level.label}</p>
+                    <p className="mt-0.5 truncate text-[12.5px] text-[#6e685f]">{level.description}</p>
                   </div>
-                  <ArrowRight size={14} className="text-[#c3ccdc] transition group-hover:translate-x-0.5 group-hover:text-[#2f80ed]" />
+                  <ArrowRight size={15} className="text-[#a39b8e] transition group-hover:translate-x-1 group-hover:text-[#1b4332]" />
                 </Link>
               ))}
             </div>
           </div>
         </section>
 
+        {/* Финальный призыв */}
         <section className="mx-auto w-full max-w-[1200px] px-4 pb-20 sm:px-6">
-          <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 px-6 py-12 text-white sm:px-12 sm:py-14">
-            <div className="flex flex-wrap items-center justify-between gap-8">
-              <div className="max-w-[580px]">
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-400">
-                  Начните работу
-                </p>
-                <h2 className="mt-3 text-[28px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[36px]">
-                  Соберите свой первый урок за пару минут
-                </h2>
-                <p className="mt-3 text-[14px] leading-7 text-slate-400">
-                  Зарегистрируйтесь как учитель или ученик. Вы создаёте только те материалы и задания, которые нужны вашим группам.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <Link href={user ? "/app" : "/register?role=teacher"} className="btn btn-lg bg-white text-slate-900 hover:bg-slate-100">
-                  {user ? "Перейти в кабинет" : "Я учитель"} <ArrowRight size={16} />
-                </Link>
-                <Link href={user ? "/app" : "/register"} className="btn btn-lg border border-slate-700 bg-slate-800 text-white hover:bg-slate-700">
-                  {user ? "Открыть обучение" : "Я ученик"}
-                </Link>
-              </div>
+          <div className="flex flex-wrap items-center justify-between gap-6 rounded-xl border border-[#dcd4c6] bg-[#f2ede4] px-7 py-10 sm:px-10">
+            <div className="max-w-[580px]">
+              <h2 className="font-serif text-[28px] font-semibold leading-tight text-[#1a1917] sm:text-[34px]">
+                Попробуйте собрать свой первый урок
+              </h2>
+              <p className="mt-2.5 text-[14.5px] leading-relaxed text-[#5c564e]">
+                Зарегистрируйтесь как преподаватель или ученик — и начните работу без лишних настроек.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link href={user ? "/app" : "/register?role=teacher"} className="btn btn-primary btn-lg">
+                {user ? "Перейти в кабинет" : "Я учитель"} <ArrowRight size={16} />
+              </Link>
+              <Link href={user ? "/app" : "/register"} className="btn btn-secondary btn-lg">
+                {user ? "Открыть обучение" : "Я ученик"}
+              </Link>
             </div>
           </div>
         </section>

@@ -3,50 +3,49 @@ import { Logo } from "@/components/logo";
 
 export function PublicFooter() {
   return (
-    <footer className="border-t border-[#e9eef7] bg-white">
-      <div className="mx-auto grid w-full max-w-[1240px] gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+    <footer className="border-t border-[#e5dfd3] bg-[#f4efe6]">
+      <div className="mx-auto grid w-full max-w-[1200px] gap-8 px-4 py-12 sm:px-6 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
         <div>
           <Logo />
-          <p className="mt-3 max-w-xs text-[12.5px] leading-6 text-[#8792a8]">
-            Образовательная платформа для учителей и учеников: карточки уроков,
-            домашние задания, тесты и прозрачный прогресс.
+          <p className="mt-3.5 max-w-xs text-[13px] leading-6 text-[#6e685f]">
+            Академическая платформа для преподавания английского языка: авторские уроки, проверка заданий и прозрачный прогресс.
           </p>
         </div>
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#a2abbd]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8d867b]">
             Платформа
           </p>
-          <div className="mt-3 space-y-2 text-[12.5px] font-medium text-[#65718a]">
-            <Link href="/#features" className="block hover:text-[#2f80ed]">Возможности</Link>
-            <Link href="/levels" className="block hover:text-[#2f80ed]">Уровни</Link>
-            <Link href="/register" className="block hover:text-[#2f80ed]">Регистрация</Link>
+          <div className="mt-3 space-y-2 text-[13px] font-medium text-[#4f4a43]">
+            <Link href="/#features" className="block hover:text-[#1b4332]">Возможности</Link>
+            <Link href="/levels" className="block hover:text-[#1b4332]">Уровни</Link>
+            <Link href="/register" className="block hover:text-[#1b4332]">Регистрация</Link>
           </div>
         </div>
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#a2abbd]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8d867b]">
             Для учителей
           </p>
-          <div className="mt-3 space-y-2 text-[12.5px] font-medium text-[#65718a]">
-            <Link href="/register?role=teacher" className="block hover:text-[#2f80ed]">Создать карточку</Link>
-            <Link href="/register?role=teacher" className="block hover:text-[#2f80ed]">Мои ученики</Link>
-            <Link href="/register?role=teacher" className="block hover:text-[#2f80ed]">Проверка работ</Link>
+          <div className="mt-3 space-y-2 text-[13px] font-medium text-[#4f4a43]">
+            <Link href="/register?role=teacher" className="block hover:text-[#1b4332]">Создать карточку</Link>
+            <Link href="/register?role=teacher" className="block hover:text-[#1b4332]">Мои ученики</Link>
+            <Link href="/register?role=teacher" className="block hover:text-[#1b4332]">Проверка работ</Link>
           </div>
         </div>
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#a2abbd]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8d867b]">
             Для учеников
           </p>
-          <div className="mt-3 space-y-2 text-[12.5px] font-medium text-[#65718a]">
-            <Link href="/register" className="block hover:text-[#2f80ed]">Уроки</Link>
-            <Link href="/register" className="block hover:text-[#2f80ed]">Домашние задания</Link>
-            <Link href="/register" className="block hover:text-[#2f80ed]">Прогресс</Link>
+          <div className="mt-3 space-y-2 text-[13px] font-medium text-[#4f4a43]">
+            <Link href="/register" className="block hover:text-[#1b4332]">Уроки</Link>
+            <Link href="/register" className="block hover:text-[#1b4332]">Домашние задания</Link>
+            <Link href="/register" className="block hover:text-[#1b4332]">Прогресс</Link>
           </div>
         </div>
       </div>
-      <div className="border-t border-[#eef2f8]">
-        <div className="mx-auto flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-2 px-4 py-5 text-[11.5px] text-[#9aa4b8] sm:px-6">
-          <p>© {new Date().getFullYear()} EDVORA · образовательная платформа.</p>
-          <p>Сделано для учителей и учеников</p>
+      <div className="border-t border-[#e5dfd3]">
+        <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-2 px-4 py-5 text-[12px] text-[#7a7369] sm:px-6">
+          <p>© {new Date().getFullYear()} Edvora · образовательная платформа.</p>
+          <p>Создано для преподавателей и студентов</p>
         </div>
       </div>
     </footer>
